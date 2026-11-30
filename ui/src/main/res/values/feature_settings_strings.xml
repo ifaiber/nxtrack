@@ -1,0 +1,13 @@
+<resources>
+    <string name="smart_features">Funciones inteligentes</string>
+    <string name="smart_daily_budget">Disponible diario del presupuesto</string>
+    <string name="smart_budget_pace">Ritmo de presupuesto</string>
+    <string name="smart_category_comparison">Comparación histórica por categoría</string>
+    <string name="smart_financial_health">Tasa de ahorro y desglose de gastos</string>
+    <string name="smart_small_expenses">Detección de gastos pequeños</string>
+    <string name="smart_recurrence_suggestions">Sugerencias de recurrencias</string>
+    <string name="notification_settings">Notificaciones</string>
+    <string name="notification_recurring">Recordatorios de movimientos recurrentes</string>
+    <string name="notification_enable_android">Permitir en Android</string>
+    <string name="notification_settings_hint">Las programaciones y sus pendientes siguen funcionando al apagar los avisos.</string>
+</resources>

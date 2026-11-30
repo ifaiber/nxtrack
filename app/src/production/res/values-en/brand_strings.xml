@@ -1,0 +1,11 @@
+<resources>
+    <string name="assistant_offline">The assistant requires internet access. You can keep using NXTrack offline.</string>
+    <string name="assistant_account">Check the account name and currency. Use the name shown in NXTrack.</string>
+    <string name="quick_expense_no_accounts">Create an active account in NXTrack to log expenses.</string>
+    <string name="reconcile_recorded_balance">Balance in NXTrack</string>
+    <string name="copy_al_importar_se_reemplazan_los_datos_actuales_de_saldo_claro_puedes_exportarlos_primero">Importing replaces the current NXTrack data. You can export it first.</string>
+    <string name="copy_personaliza_saldo_claro">Customize NXTrack</string>
+    <string name="copy_saldo_claro">NXTrack</string>
+    <string name="error_backup_format">Select a NXTrack JSON backup.</string>
+    <string name="repeat_notification_body">Review the transactions awaiting confirmation in NXTrack.</string>
+</resources>

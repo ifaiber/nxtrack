@@ -1,0 +1,9 @@
+<resources>
+    <string name="new_recurring_movement">Nuevo movimiento recurrente</string>
+    <string name="save_recurring_movement">Guardar programación</string>
+    <string name="recurring_movement_saved">Movimiento recurrente programado.</string>
+    <string name="add_movement_menu">Agregar movimiento o programar uno recurrente</string>
+    <string name="report_select_month">Elegir mes</string>
+    <string name="report_previous_year">Año anterior</string>
+    <string name="report_next_year">Año siguiente</string>
+</resources>

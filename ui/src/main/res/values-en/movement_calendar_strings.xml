@@ -1,0 +1,7 @@
+<resources>
+    <string name="movement_view">Movements view</string>
+    <string name="movement_view_list">List</string>
+    <string name="movement_view_calendar">Calendar</string>
+    <string name="movement_calendar_day_description">%1$s. Income %2$s. Expenses %3$s.</string>
+    <string name="movement_calendar_empty_day">There are no movements on this day.</string>
+</resources>

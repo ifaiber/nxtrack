@@ -1,0 +1,33 @@
+<resources>
+    <string name="liquidity_projected">Projected balance</string>
+    <string name="liquidity_at_close">At close on %1$s</string>
+    <string name="liquidity_unknown">Some scheduled expenses have an unknown amount.</string>
+    <string name="liquidity_warning_title">Possible shortfall</string>
+    <string name="liquidity_warning">You may be short %1$s on %2$s.</string>
+    <string name="liquidity_chart">Balance history</string>
+    <string name="liquidity_chart_legend">Solid line through today · Dotted line for the next 30 days</string>
+    <string name="liquidity_notification_title">Possible shortfall in %1$s</string>
+    <string name="liquidity_channel">Cash shortfall alerts</string>
+    <string name="pace_on_track">On pace</string>
+    <string name="pace_caution">Slightly ahead of pace</string>
+    <string name="pace_fast">Spending ahead of pace</string>
+    <string name="pace_elapsed">%1$s · %2$s of the period elapsed</string>
+    <string name="report_savings_rate">Savings rate</string>
+    <string name="report_no_income">No recorded income</string>
+    <string name="report_expense_mix">Expenses by entry type</string>
+    <string name="report_recurring">Recurring</string>
+    <string name="report_unlinked">Without a linked schedule</string>
+    <string name="report_no_expenses">No recorded expenses</string>
+    <string name="report_category_history">Compared with the same part of up to three prior periods.</string>
+    <string name="report_comparison">%1$s vs. average</string>
+    <string name="report_comparison_zero">Historical average of %1$s</string>
+    <string name="report_insights">Period insights</string>
+    <string name="report_small_expense_count">Recorded small expenses · %1$d</string>
+    <string name="report_small_threshold">Expenses without a linked schedule below %1$s.</string>
+    <string name="report_small_settings">Small expense threshold</string>
+    <string name="report_suggestion_match">Similar expense in three consecutive months.</string>
+    <string name="report_suggestion_action">Schedule as recurring</string>
+    <string name="report_suggestion_form">New schedule</string>
+    <string name="report_suggestion_saved">Schedule saved</string>
+    <string name="report_small_annual">Annual estimate at this pace</string>
+</resources>

@@ -1,0 +1,150 @@
+package com.saldoclaro.backup
+
+import com.saldoclaro.ui.R as Strings
+import com.saldoclaro.ui.uiStrings
+import com.saldoclaro.ui.UiStrings
+import com.saldoclaro.ui.errorMessage
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import com.saldoclaro.core.BackupCodec
+import com.saldoclaro.core.FinanceRepository
+import com.saldoclaro.core.FinanceSnapshot
+import com.saldoclaro.ui.FormHeader
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.time.LocalDate
+
+private const val MAX_BACKUP_BYTES = 32 * 1024 * 1024
+
+@Composable
+fun BackupMenu(repository: FinanceRepository, onStatus: (String) -> Unit) {
+    val text = uiStrings()
+    val resolver = LocalContext.current.contentResolver
+    val scope = rememberCoroutineScope()
+    var expanded by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<FinanceSnapshot?>(null) }
+
+    fun runBackupOperation(error: String, operation: suspend () -> Unit) {
+        scope.launch {
+            busy = true
+            try {
+                operation()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (invalid: IllegalArgumentException) {
+                onStatus(text.errorMessage(invalid.message, error))
+            } catch (_: Exception) {
+                onStatus(error)
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runBackupOperation(text(Strings.string.copy_no_se_pudo_leer_el_archivo)) {
+            pending = withContext(Dispatchers.IO) {
+                requireNotNull(resolver.openInputStream(uri)) { text(Strings.string.copy_no_se_pudo_abrir_el_archivo) }.use { stream ->
+                    BackupCodec.decode(stream.readBackup(text))
+                }
+            }
+        }
+    }
+    val export = rememberBackupExport(repository, onStatus)
+
+    Box {
+        IconButton(onClick = { expanded = true }, enabled = !busy && !export.busy) {
+            Icon(painterResource(R.drawable.ic_backup_cloud), contentDescription = text(Strings.string.copy_importar_o_exportar_respaldo))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(text = { Text(text(Strings.string.copy_importar_respaldo)) }, onClick = {
+                expanded = false
+                open.launch(arrayOf("*/*"))
+            })
+            DropdownMenuItem(text = { Text(text(Strings.string.copy_exportar_respaldo)) }, onClick = {
+                expanded = false
+                export.open()
+            })
+        }
+    }
+
+    pending?.let { data ->
+        AlertDialog(
+            onDismissRequest = { pending = null },
+            title = { FormHeader(text(Strings.string.copy_importar_este_respaldo), { pending = null }, backLabel = text(Strings.string.copy_cancelar)) },
+            text = {
+                Text(text(Strings.string.backup_counts_first, data.accounts.size, data.movements.size) +
+                    text(Strings.string.backup_counts_second, data.categories.size, data.budgets.size) +
+                    text(Strings.string.copy_al_importar_se_reemplazan_los_datos_actuales_de_saldo_claro_puedes_exportarlos_primero))
+            },
+            confirmButton = {
+                Button(onClick = {
+                    pending = null
+                    runBackupOperation(text(Strings.string.copy_no_se_pudo_importar_el_respaldo_se_conservaron_tus_datos)) {
+                        repository.restore(data)
+                        onStatus(text(Strings.string.backup_imported_count, data.movements.size))
+                    }
+                }) { Text(text(Strings.string.copy_reemplazar_e_importar)) }
+            }
+        )
+    }
+}
+
+data class BackupExportAction(val busy: Boolean, val open: () -> Unit)
+
+@Composable
+fun rememberBackupExport(repository: FinanceRepository, onStatus: (String) -> Unit): BackupExportAction {
+    val text = uiStrings()
+    val resolver = LocalContext.current.contentResolver
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            busy = true
+            val error = text(Strings.string.copy_no_se_pudo_guardar_el_respaldo)
+            try {
+                val data = repository.backup()
+                withContext(Dispatchers.IO) {
+                    val bytes = BackupCodec.encode(data).toByteArray(Charsets.UTF_8)
+                    require(bytes.size <= MAX_BACKUP_BYTES) { text(Strings.string.copy_el_respaldo_supera_el_tamano_maximo_de_32_mb) }
+                    requireNotNull(resolver.openOutputStream(uri, "wt")) { text(Strings.string.copy_no_se_pudo_abrir_el_destino) }.use {
+                        it.write(bytes)
+                    }
+                }
+                onStatus(text(Strings.string.copy_respaldo_exportado))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (invalid: IllegalArgumentException) {
+                onStatus(text.errorMessage(invalid.message, error))
+            } catch (_: Exception) {
+                onStatus(error)
+            } finally {
+                busy = false
+            }
+        }
+    }
+    return BackupExportAction(busy) { if (!busy) create.launch("SaldoClaro-respaldo-${LocalDate.now()}.json") }
+}
+
+private fun InputStream.readBackup(text: UiStrings): String {
+    val data = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (true) {
+        val count = read(buffer)
+        if (count == -1) break
+        require(data.size() + count <= MAX_BACKUP_BYTES) { text(Strings.string.copy_el_archivo_supera_el_tamano_maximo_de_32_mb) }
+        data.write(buffer, 0, count)
+    }
+    return data.toString(Charsets.UTF_8.name()).removePrefix("\uFEFF")
+}

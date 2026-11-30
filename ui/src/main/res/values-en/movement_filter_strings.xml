@@ -1,0 +1,18 @@
+<resources>
+    <string name="movement_search">Search transactions</string>
+    <string name="movement_clear_search">Clear search</string>
+    <string name="movement_filter_category">Filter by category</string>
+    <string name="movement_search_category">Search categories</string>
+    <string name="movement_clear_category">Clear category filter</string>
+    <string name="movement_all_categories">All categories</string>
+    <string name="movement_period">Period</string>
+    <string name="movement_period_today">Today</string>
+    <string name="movement_period_week">This week</string>
+    <string name="movement_period_year">This year</string>
+    <string name="movement_period_custom">Custom range</string>
+    <string name="movement_period_start">Start date</string>
+    <string name="movement_period_end">End date</string>
+    <string name="movement_previous_period">Previous period</string>
+    <string name="movement_next_period">Next period</string>
+    <string name="movement_empty_period">No transactions in this period.</string>
+</resources>

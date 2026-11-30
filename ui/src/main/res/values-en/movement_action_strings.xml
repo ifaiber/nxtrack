@@ -1,0 +1,9 @@
+<resources>
+    <string name="new_recurring_movement">New recurring transaction</string>
+    <string name="save_recurring_movement">Save schedule</string>
+    <string name="recurring_movement_saved">Recurring transaction scheduled.</string>
+    <string name="add_movement_menu">Add a transaction or schedule a recurring one</string>
+    <string name="report_select_month">Choose month</string>
+    <string name="report_previous_year">Previous year</string>
+    <string name="report_next_year">Next year</string>
+</resources>

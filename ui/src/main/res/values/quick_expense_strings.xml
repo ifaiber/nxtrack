@@ -1,0 +1,7 @@
+<resources>
+    <string name="quick_expense">Registrar gasto</string>
+    <string name="quick_expense_add_tile">Añadir a Ajustes rápidos</string>
+    <string name="quick_expense_tile_manual">Busca «Registrar gasto» al editar los Ajustes rápidos de Android.</string>
+    <string name="quick_expense_no_accounts">Crea una cuenta activa en Saldo Claro para registrar gastos.</string>
+    <string name="quick_expense_saved">Gasto guardado</string>
+</resources>

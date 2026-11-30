@@ -1,0 +1,84 @@
+# Saldo Claro
+
+App Android de finanzas personales. Requiere Android 8.0 o posterior. Las cuentas,
+los movimientos, las categorías y los presupuestos se guardan en SQLite mediante Room.
+
+## Compilación
+
+Abre esta carpeta en Android Studio con JDK 17 o superior y Android SDK 35.
+Con el SDK configurado, ejecuta el siguiente comando.
+
+```sh
+./gradlew :app:assemblePreviewDebug :app:testPreviewDebugUnitTest :core:testDebugUnitTest :reports:testDebugUnitTest
+```
+
+El APK de pruebas usa el paquete `com.saldoclaro.app.reductionpreview`.
+Para generar la versión NXTrack de producción, ejecuta
+`./gradlew :app:assembleProductionRelease` y firma el APK resultante con la
+clave de producción. NXTrack usa el paquete `com.nxtrack.app`.
+
+## Módulos
+
+| Módulo | Responsabilidad |
+|---|---|
+| `app` | Arranque, navegación, integraciones de Android y proveedor de IA. |
+| `core` | Modelos, reglas financieras, contratos de IA, repositorio y persistencia local. |
+| `ui` | Componentes de formulario y presentación compartidos. |
+| `home` | Saldos activos, resumen del mes y gráfica por categoría. |
+| `accounts` | Editor de cuentas regulares o de crédito, teclado de saldos, cupo y notas. |
+| `movements` | Registro rápido, búsqueda mensual e historial agrupado por día. |
+| `categories` | Edición y archivo de categorías y subcategorías. |
+| `reports` | Flujo diario, comparativo mensual y gráfica por categoría. |
+| `budgets` | Filtros por cuenta y ramas de categorías, períodos, gráfica acumulada e historial. |
+| `recurring` | Programaciones recurrentes y revisión de ocurrencias pendientes. |
+| `settings` | Moneda principal, tema, versión y preferencias locales. |
+| `backup` | Selector de archivos Android, confirmación y estado del respaldo. |
+
+Las pantallas usan `core` para las reglas financieras y `ui` para los
+componentes compartidos. `app` conecta las pantallas mediante la navegación.
+
+Los movimientos guardan importes en unidades menores. Cada transferencia
+registra el importe de origen y el de destino en una operación. El resumen
+mantiene COP y USD separados. Los presupuestos cuentan gastos en su propia
+moneda. Las categorías admiten varios niveles, y al elegir un padre en
+un presupuesto se incluyen sus descendientes. La migración mantiene los
+presupuestos anteriores como mensuales de calendario, con su categoría
+original y todas las cuentas de la misma moneda.
+
+## Formato de moneda
+
+En **Opciones → Formato de moneda** puedes cambiar los separadores de miles y
+decimales, la posición del código de moneda y los ceros de los importes enteros.
+La app aplica la agrupación mientras escribes y guarda los valores en centavos.
+
+## Movimientos recurrentes
+
+Activa **Repetir cada mes** al guardar un movimiento nuevo. El registro inicial
+queda en el historial y la primera repetición se programa para el mes siguiente.
+Si el mes es más corto, se usa su último día y el calendario recupera el día
+original cuando vuelve a estar disponible. La app revisa los vencimientos al
+abrirla o volver a ella. Las ocurrencias manuales quedan fuera de los saldos y
+presupuestos hasta que las confirmes.
+
+En **Movimientos → Recurrentes** puedes editar las próximas ocurrencias, pausar,
+reanudar o saltar una fecha. Al reanudar, se omiten las fechas que pasaron en
+pausa. Los respaldos guardan también las reglas y las confirmaciones pendientes.
+
+## Importar y exportar datos
+
+Desde Inicio, toca la nube y selecciona **Importar respaldo** o **Exportar
+respaldo**. Los archivos JSON de Saldo Claro incluyen cuentas, categorías,
+movimientos y presupuestos. Al importar, la app valida el archivo, muestra
+los totales de registros y pide confirmación. La restauración reemplaza los
+datos financieros en una sola transacción. Las preferencias de apariencia y
+moneda se guardan por separado.
+
+El archivo de demostración incluye datos ficticios de septiembre a noviembre
+de 2026. Está disponible como recurso de prueba del módulo `core`.
+
+## Integración con IA
+
+`core` define el contrato del proveedor, las consultas de finanzas y la
+validación de borradores. `app` integra Groq, la conexión y la selección de
+imágenes. `reports` gestiona el estado temporal del análisis de reducción
+por período, moneda e idioma.

@@ -1,0 +1,282 @@
+package com.saldoclaro.accounts
+
+import com.saldoclaro.ui.R as Strings
+import com.saldoclaro.ui.uiStrings
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.saldoclaro.core.*
+import com.saldoclaro.ui.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+@Composable
+fun AccountsScreen(
+    data: FinanceSnapshot,
+    mainCurrency: CurrencyCode,
+    liquidity: LiquidityProjection?,
+    onBack: () -> Unit,
+    onSave: suspend (Account, Long?) -> Unit,
+    onEnableLiquidityAlerts: (() -> Unit)?,
+    onArchive: (Account, Boolean) -> Unit,
+    onReconcile: suspend (Long, Long, Long, Long, Boolean) -> ReconciliationResult,
+    onAddMovement: (Long, Long) -> Unit,
+    onEditMovement: (Movement) -> Unit,
+    onDeleteMovement: (Movement) -> Unit,
+) {
+    val text = uiStrings()
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var reconcilingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val reconciling = data.accountById[reconcilingId]?.takeUnless(Account::archived)
+    if (reconciling != null) {
+        key(reconciling.id) {
+            AccountReconciliationScreen(data, reconciling, { reconcilingId = null },
+                onReconcile, onAddMovement, onEditMovement, onDeleteMovement)
+        }
+        return
+    }
+    val editing = data.accountById[editingId]
+    if (adding || editing != null) {
+        key(editingId) {
+            val projection = editing?.let { liquidity?.byAccount?.get(it.id) }
+            AccountEditor(editing, projection?.currentMinor ?: editing?.let { account ->
+                data.balanceAt(account, today())
+            } ?: 0L, mainCurrency, liquidity?.closingDay, projection, onEnableLiquidityAlerts, onClose = { adding = false; editingId = null }, onSave = onSave)
+        }
+        return
+    }
+
+    Page(text(Strings.string.copy_cuentas), text(Strings.string.copy_saldos_y_tarjetas), onBack = onBack,
+        actions = { AddAction(text(Strings.string.copy_nueva_cuenta)) { adding = true } }
+    ) {
+        if (data.accounts.isEmpty()) Panel { Text(text(Strings.string.copy_crea_tu_primera_cuenta_para_empezar_a_registrar_movimientos)) }
+        data.accounts.forEach { account ->
+            val projection = liquidity?.byAccount?.get(account.id)
+            val balance = projection?.currentMinor ?: data.balanceAt(account, today())
+            Panel {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button) { editingId = account.id },
+                        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        FinanceIcon(account.icon ?: account.type.defaultIcon, account.iconColor)
+                        Column {
+                            Text(account.name, style = MaterialTheme.typography.titleMedium)
+                            Text("${text.label(account.type)} · ${account.currency.name}" +
+                                if (account.archived) text(Strings.string.archived_suffix) else "", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    ActionMenu(text(Strings.string.account_options, account.name)) { close ->
+                        ActionMenuItem(text(Strings.string.copy_editar), close) { editingId = account.id }
+                        if (!account.archived) {
+                            ActionMenuItem(text(Strings.string.reconcile_title), close) { reconcilingId = account.id }
+                        }
+                        ActionMenuItem(text(if (account.archived) Strings.string.copy_reactivar else Strings.string.copy_archivar), close) {
+                            onArchive(account, !account.archived)
+                        }
+                    }
+                }
+                Text(money(balance, account.currency), Modifier.align(Alignment.End), style = MaterialTheme.typography.titleMedium)
+                if (account.creditLimitMinor > 0L && account.type == AccountType.CREDIT) {
+                    val available = account.availableCredit(balance)
+                    AmountRow(text(Strings.string.copy_cupo_disponible), money(available.coerceAtLeast(0L), account.currency))
+                    if (available < 0L) AmountRow(text(Strings.string.copy_cupo_excedido), money(-available, account.currency), MaterialTheme.expenseColor)
+                }
+                if (projection != null) {
+                    ProjectedBalance(projection, account.currency, requireNotNull(liquidity).closingDay)
+                    LiquidityWarning(projection, account.currency, onEnableLiquidityAlerts)
+                }
+                data.reconciliationsByAccount[account.id]?.firstOrNull()?.let {
+                    Text(text(Strings.string.reconcile_last, reconciliationDate(it.day, text.locale)),
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                if (account.details.isNotBlank()) Text(account.details, style = MaterialTheme.typography.bodySmall)
+
+            }
+        }
+    }
+}
+
+private enum class AmountField { BALANCE, LIMIT }
+
+@Composable
+private fun AccountEditor(
+    account: Account?, storedBalance: Long, mainCurrency: CurrencyCode, closingDay: LocalDate?,
+    projection: AccountProjection?, onEnableLiquidityAlerts: (() -> Unit)?,
+    onClose: () -> Unit, onSave: suspend (Account, Long?) -> Unit
+) {
+    val text = uiStrings()
+    var name by rememberSaveable { mutableStateOf(account?.name.orEmpty()) }
+    var credit by rememberSaveable { mutableStateOf(account?.type == AccountType.CREDIT) }
+    var currency by rememberSaveable { mutableStateOf(account?.currency ?: mainCurrency) }
+    var balanceOverride by rememberSaveable { mutableStateOf<Long?>(null) }
+    var limit by rememberSaveable { mutableLongStateOf(account?.creditLimitMinor ?: 0L) }
+    var details by rememberSaveable { mutableStateOf(account?.details.orEmpty()) }
+    var amountField by rememberSaveable { mutableStateOf<AmountField?>(null) }
+    var icon by rememberSaveable { mutableStateOf(account?.icon) }
+    var iconColor by rememberSaveable { mutableStateOf(account?.iconColor) }
+    var choosingAppearance by rememberSaveable { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    val regularType = account?.type?.takeUnless { it == AccountType.CREDIT } ?: AccountType.BANK
+    val type = if (credit) AccountType.CREDIT else regularType
+    val balance = balanceOverride ?: storedBalance
+    val available = if (credit) limit + balance else balance
+    val accent = when {
+        available < 0L -> MaterialTheme.expenseColor
+        available > 0L -> MaterialTheme.incomeColor
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+
+    fun save() {
+        if (saving || name.isBlank() || name.trim().length > 50) return
+        saving = true
+        error = null
+        scope.launch {
+            try {
+                onSave(Account(
+                    id = account?.id ?: 0L, name = name, type = type, currency = currency,
+                    openingMinor = account?.openingMinor ?: 0L, archived = account?.archived ?: false,
+                    creditLimitMinor = if (credit) limit else 0L, details = details,
+                    icon = icon, iconColor = iconColor
+                ), balanceOverride)
+                onClose()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (invalid: IllegalArgumentException) {
+                error = text.errorMessage(invalid.message, text(Strings.string.copy_revisa_los_datos_de_la_cuenta))
+            } catch (_: Exception) {
+                error = text(Strings.string.copy_no_se_pudo_guardar_la_cuenta_intenta_de_nuevo)
+            } finally {
+                saving = false
+            }
+        }
+    }
+
+    BackHandler { if (!saving) onClose() }
+    val title = if (account == null) text(Strings.string.copy_nueva_cuenta) else text(Strings.string.copy_editar_cuenta)
+    Page(toolbar = {
+        FormHeader(title, onClose, ::save, enabled = name.isNotBlank() && name.trim().length <= 50,
+            busy = saving, backLabel = text(Strings.string.copy_cancelar))
+    }) {
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        AccountChoice(text(Strings.string.copy_regular), text(Strings.string.copy_credito), credit) { credit = it }
+        Panel {
+            OutlinedTextField(name, { name = it.take(50) }, Modifier.fillMaxWidth(),
+                label = { Text(text(Strings.string.copy_nombre)) }, singleLine = true)
+            IconAppearanceButton(icon ?: type.defaultIcon, iconColor) { choosingAppearance = true }
+            if (account == null) {
+                Picker(text(Strings.string.copy_moneda), CurrencyCode.entries, currency, { currencyLabel(it, text) }) { currency = it }
+            } else {
+                AmountRow(text(Strings.string.copy_moneda), currencyLabel(currency, text))
+            }
+        }
+        Panel {
+            AmountButton(text(Strings.string.copy_saldo_actual), money(balance, currency), if (balance < 0L) text(Strings.string.copy_deuda) else text(Strings.string.copy_disponible)) {
+                amountField = AmountField.BALANCE
+            }
+            if (credit) {
+                AmountButton(text(Strings.string.copy_limite_de_credito), money(limit, currency)) { amountField = AmountField.LIMIT }
+            }
+        }
+        Surface(
+            Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
+            color = accent.copy(alpha = 0.11f)
+        ) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                val label = when {
+                    credit && available < 0L -> text(Strings.string.copy_cupo_excedido)
+                    credit -> text(Strings.string.copy_cupo_disponible)
+                    else -> text(Strings.string.copy_saldo_disponible)
+                }
+                AmountRow(label, money(if (credit && available < 0L) -available else available, currency), accent)
+            }
+        }
+        if (projection != null && closingDay != null) {
+            Panel {
+                ProjectedBalance(projection, currency, closingDay)
+                LiquidityWarning(projection, currency, onEnableLiquidityAlerts)
+                BalanceTimeline(projection)
+            }
+        }
+        OutlinedTextField(details, { details = it.take(500) }, Modifier.fillMaxWidth(),
+            label = { Text(text(Strings.string.copy_detalles_opcionales)) }, minLines = 2, maxLines = 4)
+    }
+
+    if (choosingAppearance) {
+        IconAppearanceDialog(icon ?: type.defaultIcon, iconColor, { choosingAppearance = false }) { selected, background ->
+            icon = selected.takeUnless { it == type.defaultIcon }
+            iconColor = background
+            choosingAppearance = false
+        }
+    }
+
+    amountField?.let { field ->
+        key(field) {
+            val signed = field == AmountField.BALANCE
+            AccountAmountSheet(
+                title = if (signed) text(Strings.string.copy_saldo_actual) else text(Strings.string.copy_limite_de_credito),
+                original = if (signed) balance else limit,
+                currency = currency, signed = signed,
+                onClose = { amountField = null }
+            ) {
+                if (signed && it != balance) balanceOverride = it
+                if (!signed) limit = it
+                amountField = null
+                error = null
+            }
+        }
+    }
+}
+
+private fun currencyLabel(currency: CurrencyCode, text: UiStrings): String = when (currency) {
+    CurrencyCode.COP -> text(Strings.string.copy_cop_peso_colombiano)
+    CurrencyCode.USD -> text(Strings.string.copy_usd_short)
+}
+
+@Composable
+private fun AmountButton(label: String, value: String, status: String? = null, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(label, style = MaterialTheme.typography.labelLarge)
+            AmountRow(status.orEmpty(), value)
+        }
+    }
+}
+
+@Composable
+internal fun AccountChoice(first: String, second: String, selectedSecond: Boolean, onSelect: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(first, second).forEachIndexed { index, label ->
+            val selected = selectedSecond == (index == 1)
+            val shape = RoundedCornerShape(14.dp)
+            Surface(
+                Modifier.weight(1f).selectable(selected, role = Role.RadioButton) { onSelect(index == 1) },
+                shape = shape,
+                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+            ) {
+                Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                    Text(label, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+    }
+}

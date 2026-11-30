@@ -1,0 +1,7 @@
+<resources>
+    <string name="quick_expense">Log expense</string>
+    <string name="quick_expense_add_tile">Add to Quick Settings</string>
+    <string name="quick_expense_tile_manual">Look for “Log expense” when editing Android Quick Settings.</string>
+    <string name="quick_expense_no_accounts">Create an active account in Saldo Claro to log expenses.</string>
+    <string name="quick_expense_saved">Expense saved</string>
+</resources>

@@ -1,0 +1,63 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <application android:name=".SaldoClaroApplication" android:allowBackup="false" android:label="${appLabel}"
+        android:icon="@drawable/ic_saldo_claro" android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:supportsRtl="true">
+        <provider android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.assistant-images"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/assistant_image_paths" />
+        </provider>
+        <activity android:name=".MainActivity" android:exported="true" />
+        <activity android:name=".QuickExpenseActivity" android:exported="false"
+            android:theme="@style/Theme.SaldoClaro.QuickExpense" android:excludeFromRecents="true"
+            android:taskAffinity="${applicationId}.quickexpense" android:launchMode="singleTop" />
+        <service android:name=".QuickExpenseTile" android:exported="true"
+            android:icon="@drawable/ic_quick_expense" android:label="@string/quick_expense"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <receiver android:name=".RecurrenceAlarmReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <activity-alias android:name=".LauncherPetrol" android:targetActivity=".MainActivity"
+            android:enabled="true" android:exported="true" android:icon="@drawable/ic_saldo_claro">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherNavy" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true" android:icon="@drawable/ic_saldo_navy">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherForest" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true" android:icon="@drawable/ic_saldo_forest">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherBurgundy" android:targetActivity=".MainActivity"
+            android:enabled="false" android:exported="true" android:icon="@drawable/ic_saldo_burgundy">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+    </application>
+</manifest>

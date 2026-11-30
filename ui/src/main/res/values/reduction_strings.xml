@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reduction_title">Análisis de reducción</string>
+    <string name="reduction_refresh">Recargar análisis de reducción</string>
+    <string name="reduction_needs_groq">Configura Groq para recibir sugerencias de reducción.</string>
+    <string name="reduction_offline">Sin conexión. El análisis se puede actualizar cuando vuelva internet.</string>
+    <string name="reduction_no_expenses">No hay gastos registrados para este período y moneda.</string>
+    <string name="reduction_stale">Los datos cambiaron. Toca recargar para actualizar el análisis.</string>
+    <string name="reduction_no_actions">El resumen disponible no muestra oportunidades claras de reducción.</string>
+    <string name="reduction_uncategorized">Sin categoría</string>
+    <string name="reduction_evidence">%1$s en este período · %2$s en el período comparable</string>
+    <string name="reduction_disclosure">Al mostrar esta tarjeta, Saldo Claro envía a Groq totales del período y la moneda seleccionados.</string>
+</resources>

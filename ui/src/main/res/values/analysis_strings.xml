@@ -1,0 +1,33 @@
+<resources>
+    <string name="liquidity_projected">Saldo proyectado</string>
+    <string name="liquidity_at_close">Al cierre del %1$s</string>
+    <string name="liquidity_unknown">Hay gastos programados con monto por definir.</string>
+    <string name="liquidity_warning_title">Posible falta de fondos</string>
+    <string name="liquidity_warning">El %2$s podrían faltar %1$s.</string>
+    <string name="liquidity_chart">Evolución del saldo</string>
+    <string name="liquidity_chart_legend">Línea sólida hasta hoy · Línea punteada para los próximos 30 días</string>
+    <string name="liquidity_notification_title">Posible falta de fondos en %1$s</string>
+    <string name="liquidity_channel">Alertas de liquidez</string>
+    <string name="pace_on_track">En ritmo</string>
+    <string name="pace_caution">Ligeramente acelerado</string>
+    <string name="pace_fast">Ritmo acelerado</string>
+    <string name="pace_elapsed">%1$s · %2$s del período transcurrido</string>
+    <string name="report_savings_rate">Tasa de ahorro</string>
+    <string name="report_no_income">Sin ingresos registrados</string>
+    <string name="report_expense_mix">Gastos por tipo de registro</string>
+    <string name="report_recurring">Recurrentes</string>
+    <string name="report_unlinked">Sin programación vinculada</string>
+    <string name="report_no_expenses">Sin gastos registrados</string>
+    <string name="report_category_history">Comparación con el mismo tramo de hasta tres períodos anteriores.</string>
+    <string name="report_comparison">%1$s vs. promedio</string>
+    <string name="report_comparison_zero">Promedio histórico de %1$s</string>
+    <string name="report_insights">Hallazgos del período</string>
+    <string name="report_small_expense_count">Gastos pequeños registrados · %1$d</string>
+    <string name="report_small_threshold">Gastos sin programación por debajo de %1$s.</string>
+    <string name="report_small_settings">Umbral de gastos pequeños</string>
+    <string name="report_suggestion_match">Movimiento similar en tres meses consecutivos.</string>
+    <string name="report_suggestion_action">Programar como recurrente</string>
+    <string name="report_suggestion_form">Nueva programación</string>
+    <string name="report_suggestion_saved">Programación guardada</string>
+    <string name="report_small_annual">Estimación anual si se repite este ritmo</string>
+</resources>

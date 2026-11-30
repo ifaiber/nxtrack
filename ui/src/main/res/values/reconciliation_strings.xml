@@ -1,0 +1,27 @@
+<resources>
+    <string name="reconcile_title">Conciliar saldo</string>
+    <string name="reconcile_last">Última conciliación · %1$s</string>
+    <string name="reconcile_date">Fecha · %1$s</string>
+    <string name="reconcile_pick_date">Fecha de conciliación</string>
+    <string name="reconcile_enter_balance">Ingresar saldo del banco</string>
+    <string name="reconcile_entered_balance">Saldo del banco · %1$s</string>
+    <string name="reconcile_recorded_balance">Saldo en Saldo Claro</string>
+    <string name="reconcile_statement_balance">Saldo del banco</string>
+    <string name="reconcile_difference">Diferencia</string>
+    <string name="reconcile_matches">Los saldos coinciden.</string>
+    <string name="reconcile_review_hint">Revisa los movimientos de abajo antes de aplicar un ajuste.</string>
+    <string name="reconcile_save">Guardar conciliación</string>
+    <string name="reconcile_apply_adjustment">Aplicar ajuste</string>
+    <string name="reconcile_confirm">Se aplicará un ajuste de %1$s al saldo con fecha %2$s. El ajuste se guarda en el historial de conciliaciones y no cuenta como ingreso ni gasto.</string>
+    <string name="reconcile_adjustment">Ajuste de saldo</string>
+    <string name="reconcile_show_history">Ver historial</string>
+    <string name="reconcile_hide_history">Ocultar historial</string>
+    <string name="reconcile_review_movements">Movimientos por revisar</string>
+    <string name="reconcile_add_movement">Agregar</string>
+    <string name="reconcile_movement_options">Opciones del movimiento</string>
+    <string name="reconcile_no_movements">No hay movimientos para revisar en este período.</string>
+    <string name="reconcile_invalid_date">Elige una fecha entre la última conciliación y hoy.</string>
+    <string name="reconcile_invalid_amount">La diferencia supera el rango admitido.</string>
+    <string name="reconcile_balance_changed">El saldo cambió. Revisa la diferencia e inténtalo de nuevo.</string>
+    <string name="reconcile_save_failed">No se pudo guardar la conciliación. Vuelve a revisar la fecha y el saldo.</string>
+</resources>

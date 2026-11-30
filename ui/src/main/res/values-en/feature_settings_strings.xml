@@ -1,0 +1,13 @@
+<resources>
+    <string name="smart_features">Smart features</string>
+    <string name="smart_daily_budget">Daily budget allowance</string>
+    <string name="smart_budget_pace">Budget pace</string>
+    <string name="smart_category_comparison">Category history comparison</string>
+    <string name="smart_financial_health">Savings rate and expense breakdown</string>
+    <string name="smart_small_expenses">Small expense detection</string>
+    <string name="smart_recurrence_suggestions">Recurrence suggestions</string>
+    <string name="notification_settings">Notifications</string>
+    <string name="notification_recurring">Recurring movement reminders</string>
+    <string name="notification_enable_android">Allow in Android</string>
+    <string name="notification_settings_hint">Schedules and pending entries continue to work when alerts are off.</string>
+</resources>

@@ -1,0 +1,27 @@
+<resources>
+    <string name="reconcile_title">Reconcile balance</string>
+    <string name="reconcile_last">Last reconciliation · %1$s</string>
+    <string name="reconcile_date">Date · %1$s</string>
+    <string name="reconcile_pick_date">Reconciliation date</string>
+    <string name="reconcile_enter_balance">Enter statement balance</string>
+    <string name="reconcile_entered_balance">Statement balance · %1$s</string>
+    <string name="reconcile_recorded_balance">Balance in Saldo Claro</string>
+    <string name="reconcile_statement_balance">Statement balance</string>
+    <string name="reconcile_difference">Difference</string>
+    <string name="reconcile_matches">The balances match.</string>
+    <string name="reconcile_review_hint">Review the transactions below before applying an adjustment.</string>
+    <string name="reconcile_save">Save reconciliation</string>
+    <string name="reconcile_apply_adjustment">Apply adjustment</string>
+    <string name="reconcile_confirm">A balance adjustment of %1$s will be posted on %2$s. It is saved in the reconciliation history and excluded from income and expenses.</string>
+    <string name="reconcile_adjustment">Balance adjustment</string>
+    <string name="reconcile_show_history">View history</string>
+    <string name="reconcile_hide_history">Hide history</string>
+    <string name="reconcile_review_movements">Transactions to review</string>
+    <string name="reconcile_add_movement">Add</string>
+    <string name="reconcile_movement_options">Transaction options</string>
+    <string name="reconcile_no_movements">There are no transactions to review in this period.</string>
+    <string name="reconcile_invalid_date">Choose a date between the last reconciliation and today.</string>
+    <string name="reconcile_invalid_amount">The difference is outside the supported range.</string>
+    <string name="reconcile_balance_changed">The balance changed. Review the difference and try again.</string>
+    <string name="reconcile_save_failed">Could not save the reconciliation. Review the date and balance again.</string>
+</resources>

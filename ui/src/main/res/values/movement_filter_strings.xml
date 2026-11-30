@@ -1,0 +1,18 @@
+<resources>
+    <string name="movement_search">Buscar movimientos</string>
+    <string name="movement_clear_search">Borrar búsqueda</string>
+    <string name="movement_filter_category">Filtrar por categoría</string>
+    <string name="movement_search_category">Buscar categorías</string>
+    <string name="movement_clear_category">Quitar filtro de categoría</string>
+    <string name="movement_all_categories">Todas las categorías</string>
+    <string name="movement_period">Período</string>
+    <string name="movement_period_today">Hoy</string>
+    <string name="movement_period_week">Esta semana</string>
+    <string name="movement_period_year">Este año</string>
+    <string name="movement_period_custom">Personalizado</string>
+    <string name="movement_period_start">Fecha de inicio</string>
+    <string name="movement_period_end">Fecha de fin</string>
+    <string name="movement_previous_period">Período anterior</string>
+    <string name="movement_next_period">Período siguiente</string>
+    <string name="movement_empty_period">No hay movimientos en este período.</string>
+</resources>

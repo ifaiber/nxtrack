@@ -1,0 +1,19 @@
+<resources>
+    <string name="assistant_image_title">Create a transaction from an image</string>
+    <string name="assistant_image_camera">Take photo</string>
+    <string name="assistant_image_gallery">Choose image</string>
+    <string name="assistant_image_preview">Selected image preview</string>
+    <string name="assistant_image_disclosure">Tapping Analyze image sends this photo to Groq. You can select a different one if it contains personal data you prefer to keep private.</string>
+    <string name="assistant_image_send">Analyze image</string>
+    <string name="assistant_image_no_context">I could not find clear purchase details in the image. You can try another one.</string>
+    <string name="assistant_image_read_failed">The image could not be opened. Choose another photo or screenshot.</string>
+    <string name="assistant_image_camera_failed">The camera could not be opened. You can choose an image from your gallery.</string>
+    <string name="assistant_image_missing_amount">The amount is missing. Enter it in the form.</string>
+    <string name="assistant_image_total">Detected total</string>
+    <string name="assistant_image_price">Listed price</string>
+    <string name="assistant_image_check_price">Confirm that this was the amount you paid.</string>
+    <string name="assistant_image_missing_date">The date defaults to today. You can change it in the form.</string>
+    <string name="assistant_image_account_currency">Use account currency</string>
+    <string name="assistant_image_edit">Open draft</string>
+    <string name="amount_label">Amount</string>
+</resources>
