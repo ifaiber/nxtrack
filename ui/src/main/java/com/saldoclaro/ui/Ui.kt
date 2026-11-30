@@ -78,7 +78,7 @@ private fun ScreenFrame(
     toolbar: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().dismissKeyboardOnBackgroundTap()) {
         toolbar()
         Spacer(Modifier.height(8.dp))
         content()

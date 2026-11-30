@@ -432,7 +432,8 @@ fun MovementEditor(
 
     val fullScreen = initialRepeat != null
     MovementEditorPresentation(fullScreen) {
-        Column(if (fullScreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().imePadding()) {
+        val size = if (fullScreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().imePadding()
+        Column(size.dismissKeyboardOnBackgroundTap()) {
             FormHeader(title, onClose, ::save, enabled = valid, busy = saving, confirmLabel = saveLabel, backLabel = text(Strings.string.copy_cancelar))
             Column(
                 Modifier.fillMaxWidth().weight(1f, fill = fullScreen).verticalScroll(rememberScrollState())

@@ -78,7 +78,7 @@ fun QuickExpenseForm(
     }
 
     BackHandler(enabled = saving) {}
-    Column {
+    Column(Modifier.fillMaxWidth().dismissKeyboardOnBackgroundTap()) {
         FormHeader(text(Strings.string.quick_expense), onClose, if (available) ::save else null,
             enabled = available && minor != null && selected != null, busy = saving)
         Column(

@@ -16,6 +16,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.saldoclaro.ui.DateSelectDialog
 import com.saldoclaro.ui.SelectField
+import com.saldoclaro.ui.dismissKeyboardOnBackgroundTap
 import com.saldoclaro.ui.uiStrings
 import com.saldoclaro.ui.R as Strings
 import java.time.LocalDate
@@ -52,7 +53,7 @@ internal fun RecurrenceEndSheet(
     }
 
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().imePadding().weight(1f, fill = false).verticalScroll(rememberScrollState())
+        Column(Modifier.fillMaxWidth().dismissKeyboardOnBackgroundTap().imePadding().weight(1f, fill = false).verticalScroll(rememberScrollState())
             .padding(horizontal = 22.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(text(Strings.string.repeat_ends), style = MaterialTheme.typography.titleLarge)

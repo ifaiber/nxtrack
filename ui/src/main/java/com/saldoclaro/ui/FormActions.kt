@@ -149,7 +149,7 @@ fun FormDialog(
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh
             ) {
-                Column {
+                Column(Modifier.dismissKeyboardOnBackgroundTap()) {
                     FormHeader(title, onClose, onApply, enabled, confirmLabel = confirmLabel, backLabel = text(Strings.string.copy_cancelar))
                     Column(
                         Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
