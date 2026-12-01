@@ -12,6 +12,17 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+internal fun parseAssistantKey(input: String, service: AssistantService): String? {
+    val key = input.trim()
+    val valid = when (service) {
+        AssistantService.GEMINI -> key.isNotEmpty() && key.all { it in '!'..'~' }
+        AssistantService.GROQ -> key.length in 12..200 && key.all {
+            it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' || it == '_'
+        }
+    }
+    return key.takeIf { valid }
+}
+
 internal class AssistantCredentials(context: Context, service: AssistantService) {
     private val path = File(context.noBackupFilesDir, "${service.storageId}-key.enc")
     private val file = AtomicFile(path)

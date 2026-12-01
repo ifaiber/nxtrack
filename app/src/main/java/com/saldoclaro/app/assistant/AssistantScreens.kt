@@ -299,10 +299,7 @@ internal fun AssistantSettingsScreen(
     var keyInput by remember(service) { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var status by remember(service) { mutableStateOf<Int?>(null) }
-    val candidate = keyInput.trim()
-    val valid = candidate.length in 12..200 && candidate.all {
-        it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' || it == '_'
-    }
+    val candidate = parseAssistantKey(keyInput, service)
 
     fun perform(operation: suspend () -> Int) {
         busy = true
@@ -337,18 +334,20 @@ internal fun AssistantSettingsScreen(
             }
             Text(text(if (configured) Strings.string.assistant_key_configured else Strings.string.assistant_key_missing))
             OutlinedTextField(
-                keyInput, { keyInput = it.take(200); status = null },
+                keyInput, { keyInput = it; status = null },
                 Modifier.fillMaxWidth(), enabled = !busy,
                 label = { Text(text(Strings.string.assistant_api_key, service.label)) }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             )
             Text(text(Strings.string.assistant_key_hint), style = MaterialTheme.typography.bodySmall)
-            Button(enabled = valid && !busy, onClick = {
-                perform {
-                    withContext(Dispatchers.IO) { credentials.save(candidate) }
-                    keyInput = ""
-                    Strings.string.assistant_key_saved
+            Button(enabled = candidate != null && !busy, onClick = {
+                if (candidate != null) {
+                    perform {
+                        withContext(Dispatchers.IO) { credentials.save(candidate) }
+                        keyInput = ""
+                        Strings.string.assistant_key_saved
+                    }
                 }
             }) { Text(text(Strings.string.assistant_save_key)) }
             if (configured) {
