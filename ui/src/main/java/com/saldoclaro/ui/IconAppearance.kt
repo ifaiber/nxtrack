@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import com.saldoclaro.core.CategoryIcon
 import com.saldoclaro.core.EmojiIcon
-import com.saldoclaro.core.HexIconColor
 import com.saldoclaro.core.IconBackground
 import com.saldoclaro.core.IconColor
 import com.saldoclaro.core.IconGlyph
@@ -48,11 +47,22 @@ fun FinanceIcon(
     icon: IconGlyph, background: IconBackground?, modifier: Modifier = Modifier, size: Dp = 40.dp
 ) {
     val swatch = (background ?: icon.defaultColor).swatch
-    val tint = if (background is HexIconColor && swatch.luminance() > 0.179f) Color.Black else Color.White
+    val tint = swatch.contrastingInk
+    val isEmoji = icon is EmojiIcon && remember(icon) { icon.isRenderable }
     Box(
         modifier.size(size).background(swatch, RoundedCornerShape(size * 0.30f)),
         contentAlignment = Alignment.Center,
-    ) { FinanceGlyph(icon, tint, size * 0.54f) }
+    ) {
+        if (isEmoji) {
+            // Color emoji retain their own colors, so give them a contrasting backing.
+            Box(
+                Modifier.size(size * 0.72f).background(tint.copy(alpha = 0.88f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { FinanceGlyph(icon, tint, size * 0.54f) }
+        } else {
+            FinanceGlyph(icon, tint, size * 0.54f)
+        }
+    }
 }
 
 @Composable
@@ -121,7 +131,11 @@ fun IconAppearanceDialog(
                             Box(Modifier.size(32.dp).background(color.swatch, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (active) Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(19.dp))
+                                if (active) Icon(
+                                    Icons.Default.Check, null,
+                                    tint = color.swatch.contrastingInk,
+                                    modifier = Modifier.size(19.dp),
+                                )
                             }
                         }
                     }
@@ -328,6 +342,9 @@ private val emojiPaint = android.graphics.Paint()
 
 private val IconGlyph.isRenderable: Boolean
     get() = this is CategoryIcon || this is EmojiIcon && emojiPaint.hasGlyph(glyph)
+
+private val Color.contrastingInk: Color
+    get() = if (luminance() > 0.179f) Color.Black else Color.White
 
 private val IconBackground.swatch: Color
     get() = Color(0xFF000000 or rgb.toLong())
