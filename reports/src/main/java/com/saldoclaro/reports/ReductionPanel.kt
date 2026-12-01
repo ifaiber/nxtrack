@@ -46,7 +46,7 @@ internal fun ReductionPanel(
         }
 
         if (!configured) {
-            Text(text(Strings.string.reduction_needs_groq))
+            Text(text(Strings.string.reduction_needs_assistant))
             TextButton(onClick = onConfigure) { Text(text(Strings.string.assistant_configure)) }
         } else if (!online) {
             Text(text(Strings.string.reduction_offline))

@@ -24,7 +24,7 @@ import java.time.format.FormatStyle
 
 @Composable
 internal fun AssistantImageScreen(
-    data: FinanceSnapshot, provider: ImageMovementProvider, connection: AssistantConnection,
+    data: FinanceSnapshot, provider: ImageMovementProvider, service: AssistantService, connection: AssistantConnection,
     uri: Uri, configured: Boolean, onBack: () -> Unit, onSettings: () -> Unit,
     onDraft: (ImageMovementDraft, CurrencyCode?) -> Unit,
 ) {
@@ -56,7 +56,7 @@ internal fun AssistantImageScreen(
         image?.let { selected ->
             Image(selected.bitmap.asImageBitmap(), text(Strings.string.assistant_image_preview),
                 Modifier.fillMaxWidth().height(240.dp), contentScale = ContentScale.Fit)
-            Text(text(Strings.string.assistant_image_disclosure), style = MaterialTheme.typography.bodySmall)
+            Text(text(Strings.string.assistant_image_disclosure, service.label), style = MaterialTheme.typography.bodySmall)
             Button(enabled = online && configured && !busy, onClick = {
                 busy = true
                 status = null

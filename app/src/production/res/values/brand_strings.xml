@@ -3,7 +3,7 @@
     <string name="assistant_account">Revisa el nombre y la moneda de la cuenta. Usa el nombre que aparece en NXTrack.</string>
     <string name="quick_expense_no_accounts">Crea una cuenta activa en NXTrack para registrar gastos.</string>
     <string name="reconcile_recorded_balance">Saldo en NXTrack</string>
-    <string name="reduction_disclosure">Al mostrar esta tarjeta, NXTrack envía a Groq totales del período y la moneda seleccionados.</string>
+    <string name="reduction_disclosure">Al mostrar esta tarjeta, NXTrack envía al proveedor de IA seleccionado los totales del período y la moneda seleccionados.</string>
     <string name="copy_al_importar_se_reemplazan_los_datos_actuales_de_saldo_claro_puedes_exportarlos_primero">Al importar se reemplazan los datos actuales de NXTrack. Puedes exportarlos primero.</string>
     <string name="copy_personaliza_saldo_claro">Personaliza NXTrack</string>
     <string name="copy_saldo_claro">NXTrack</string>

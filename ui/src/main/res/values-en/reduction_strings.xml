@@ -2,12 +2,12 @@
 <resources>
     <string name="reduction_title">Spending reduction</string>
     <string name="reduction_refresh">Refresh spending reduction analysis</string>
-    <string name="reduction_needs_groq">Set up Groq to get spending reduction suggestions.</string>
+    <string name="reduction_needs_assistant">Set up assistant to get spending reduction suggestions.</string>
     <string name="reduction_offline">Offline. You can update the analysis when you reconnect.</string>
     <string name="reduction_no_expenses">No expenses are recorded for this period and currency.</string>
     <string name="reduction_stale">Your data changed. Tap refresh to update the analysis.</string>
     <string name="reduction_no_actions">The available summary shows no clear opportunities to cut spending.</string>
     <string name="reduction_uncategorized">Uncategorized</string>
     <string name="reduction_evidence">%1$s this period · %2$s in the comparable period</string>
-    <string name="reduction_disclosure">Showing this card sends totals for the selected period and currency to Groq.</string>
+    <string name="reduction_disclosure">Showing this card sends totals for the selected period and currency to the selected AI provider.</string>
 </resources>

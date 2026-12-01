@@ -12,10 +12,10 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-internal class AssistantCredentials(context: Context) {
-    private val path = File(context.noBackupFilesDir, "groq-key.enc")
+internal class AssistantCredentials(context: Context, service: AssistantService) {
+    private val path = File(context.noBackupFilesDir, "${service.storageId}-key.enc")
     private val file = AtomicFile(path)
-    private val alias = "saldo_claro_assistant_groq"
+    private val alias = "saldo_claro_assistant_${service.storageId}"
     private val transformation = "AES/GCM/NoPadding"
 
     fun configured() = path.exists()

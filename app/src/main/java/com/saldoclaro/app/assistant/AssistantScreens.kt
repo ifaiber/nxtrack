@@ -26,6 +26,7 @@ internal fun AssistantScreen(
     data: FinanceSnapshot,
     cycle: MonthCycle,
     provider: AssistantProvider,
+    service: AssistantService,
     connection: AssistantConnection,
     configured: Boolean,
     onBack: () -> Unit,
@@ -85,7 +86,7 @@ internal fun AssistantScreen(
                 minLines = 2,
                 maxLines = 5,
             )
-            Text(text(Strings.string.assistant_disclosure), style = MaterialTheme.typography.bodySmall,
+            Text(text(Strings.string.assistant_disclosure, service.label), style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 8.dp))
             Button(
                 enabled = online && configured && prompt.isNotBlank() && !busy,
@@ -287,15 +288,17 @@ internal fun AssistantSettingsScreen(
     connection: AssistantConnection,
     credentials: AssistantCredentials,
     configured: Boolean,
+    service: AssistantService,
+    onService: (AssistantService) -> Unit,
     onConfigured: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     val text = uiStrings()
     val online by connection.updates.collectAsState(initial = connection.available())
     val scope = rememberCoroutineScope()
-    var keyInput by remember { mutableStateOf("") }
+    var keyInput by remember(service) { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf<Int?>(null) }
+    var status by remember(service) { mutableStateOf<Int?>(null) }
     val candidate = keyInput.trim()
     val valid = candidate.length in 12..200 && candidate.all {
         it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' || it == '_'
@@ -322,12 +325,21 @@ internal fun AssistantSettingsScreen(
 
     Page(text(Strings.string.assistant_title), onBack = onBack) {
         Panel {
-            AmountRow(text(Strings.string.assistant_provider), "Groq")
+            Text(text(Strings.string.assistant_provider), style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AssistantService.entries.forEach { option ->
+                    FilterChip(selected = option == service, enabled = !busy, onClick = { onService(option) },
+                        label = { Text(option.label) })
+                }
+            }
+            if (service == AssistantService.GEMINI) {
+                Text(text(Strings.string.assistant_gemini_data), style = MaterialTheme.typography.bodySmall)
+            }
             Text(text(if (configured) Strings.string.assistant_key_configured else Strings.string.assistant_key_missing))
             OutlinedTextField(
                 keyInput, { keyInput = it.take(200); status = null },
                 Modifier.fillMaxWidth(), enabled = !busy,
-                label = { Text(text(Strings.string.assistant_api_key)) }, singleLine = true,
+                label = { Text(text(Strings.string.assistant_api_key, service.label)) }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             )

@@ -3,7 +3,7 @@
     <string name="assistant_image_camera">Tomar foto</string>
     <string name="assistant_image_gallery">Elegir imagen</string>
     <string name="assistant_image_preview">Vista previa de la imagen seleccionada</string>
-    <string name="assistant_image_disclosure">Al tocar Analizar imagen, esta foto se envía a Groq. Puedes elegir otra si contiene datos personales que prefieres reservar.</string>
+    <string name="assistant_image_disclosure">Al tocar Analizar imagen, esta foto se envía a %1$s. Puedes elegir otra si contiene datos personales que prefieres reservar.</string>
     <string name="assistant_image_send">Analizar imagen</string>
     <string name="assistant_image_no_context">No encontré datos claros de una compra en la imagen. Puedes probar con otra.</string>
     <string name="assistant_image_read_failed">No se pudo abrir la imagen. Elige otra foto o captura.</string>

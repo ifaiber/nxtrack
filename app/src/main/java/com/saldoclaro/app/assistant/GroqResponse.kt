@@ -16,11 +16,14 @@ internal fun groqErrorCode(body: String): String? = try {
     null
 }
 
-internal fun groqError(status: Int, code: String?): AssistantError = when {
+internal fun groqError(status: Int, code: String?): AssistantError =
+    assistantHttpError(status, if (code == "json_validate_failed") AssistantError.INVALID_RESPONSE else null)
+
+internal fun assistantHttpError(status: Int, rejection: AssistantError? = null): AssistantError = when {
     status == 401 || status == 403 -> AssistantError.CREDENTIAL
     status == 429 -> AssistantError.RATE_LIMIT
     status == 408 || status == 504 || status == 524 -> AssistantError.TIMEOUT
-    code == "json_validate_failed" -> AssistantError.INVALID_RESPONSE
+    rejection != null -> rejection
     status in 400..499 -> AssistantError.REQUEST_REJECTED
     else -> AssistantError.UNAVAILABLE
 }

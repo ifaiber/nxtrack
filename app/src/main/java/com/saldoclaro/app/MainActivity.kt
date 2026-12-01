@@ -48,7 +48,9 @@ import com.saldoclaro.app.assistant.AssistantImageScreen
 import com.saldoclaro.app.assistant.rememberAssistantImageSelection
 import com.saldoclaro.app.assistant.AssistantScreen
 import com.saldoclaro.app.assistant.AssistantSettingsScreen
-import com.saldoclaro.app.assistant.GroqAssistantProvider
+import com.saldoclaro.app.assistant.AssistantService
+import com.saldoclaro.app.assistant.AssistantTransport
+import com.saldoclaro.app.assistant.RemoteAssistantProvider
 import com.saldoclaro.core.AssistantResult
 import com.saldoclaro.budgets.BudgetsScreen
 import com.saldoclaro.backup.BackupMenu
@@ -168,10 +170,17 @@ private fun FinanceApp(
 ) {
     val text = uiStrings()
     val context = LocalContext.current
-    val assistantCredentials = remember(context) { AssistantCredentials(context.applicationContext) }
+    val assistantSettings = remember(context) { context.getSharedPreferences("assistant", Context.MODE_PRIVATE) }
+    var assistantService by remember(assistantSettings) {
+        val selectedId = assistantSettings.getString("provider", null)
+        mutableStateOf(AssistantService.entries.find { it.storageId == selectedId } ?: AssistantService.GROQ)
+    }
+    val assistantCredentials = remember(context, assistantService) {
+        AssistantCredentials(context.applicationContext, assistantService)
+    }
     val assistantConnection = remember(context) { AssistantConnection(context.applicationContext) }
-    val assistantProvider = remember(assistantConnection, assistantCredentials) {
-        GroqAssistantProvider(assistantConnection, assistantCredentials::read)
+    val assistantProvider = remember(assistantService, assistantConnection, assistantCredentials) {
+        RemoteAssistantProvider(AssistantTransport(assistantService, assistantConnection, assistantCredentials::read))
     }
     val scope = rememberCoroutineScope()
     val reductionSession = remember(scope, assistantProvider) {
@@ -543,7 +552,7 @@ private fun FinanceApp(
             }
             composable(Destination.ASSISTANT.route) {
                 val export = rememberBackupExport(repository) { status -> scope.launch { messages.showSnackbar(status) } }
-                AssistantScreen(data, preferences.monthCycle, assistantProvider, assistantConnection, assistantConfigured,
+                AssistantScreen(data, preferences.monthCycle, assistantProvider, assistantService, assistantConnection, assistantConfigured,
                     onBack = { nav.popBackStack() },
                     onSettings = { openPage(Destination.ASSISTANT_SETTINGS) },
                     export = export,
@@ -558,7 +567,7 @@ private fun FinanceApp(
             composable(Destination.ASSISTANT_IMAGE.route) {
                 BackHandler { closeImageReview() }
                 images.uri?.let { uri ->
-                    AssistantImageScreen(data, assistantProvider, assistantConnection, uri, assistantConfigured,
+                    AssistantImageScreen(data, assistantProvider, assistantService, assistantConnection, uri, assistantConfigured,
                         onBack = ::closeImageReview,
                         onSettings = { openPage(Destination.ASSISTANT_SETTINGS) },
                         onDraft = { draft, currency ->
@@ -571,6 +580,11 @@ private fun FinanceApp(
             }
             composable(Destination.ASSISTANT_SETTINGS.route) {
                 AssistantSettingsScreen(assistantProvider, assistantConnection, assistantCredentials, assistantConfigured,
+                    service = assistantService,
+                    onService = { service ->
+                        assistantService = service
+                        assistantSettings.edit().putString("provider", service.storageId).apply()
+                    },
                     onConfigured = { assistantConfigured = it }, onBack = { nav.popBackStack() })
             }
             composable(Destination.BUDGETS.route) {

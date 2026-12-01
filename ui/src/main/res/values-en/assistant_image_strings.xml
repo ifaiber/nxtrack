@@ -3,7 +3,7 @@
     <string name="assistant_image_camera">Take photo</string>
     <string name="assistant_image_gallery">Choose image</string>
     <string name="assistant_image_preview">Selected image preview</string>
-    <string name="assistant_image_disclosure">Tapping Analyze image sends this photo to Groq. You can select a different one if it contains personal data you prefer to keep private.</string>
+    <string name="assistant_image_disclosure">Tapping Analyze image sends this photo to %1$s. You can select a different one if it contains personal data you prefer to keep private.</string>
     <string name="assistant_image_send">Analyze image</string>
     <string name="assistant_image_no_context">I could not find clear purchase details in the image. You can try another one.</string>
     <string name="assistant_image_read_failed">The image could not be opened. Choose another photo or screenshot.</string>

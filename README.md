@@ -79,6 +79,8 @@ de 2026. Está disponible como recurso de prueba del módulo `core`.
 ## Integración con IA
 
 `core` define el contrato del proveedor, las consultas de finanzas y la
-validación de borradores. `app` integra Groq, la conexión y la selección de
-imágenes. `reports` gestiona el estado temporal del análisis de reducción
-por período, moneda e idioma.
+validación de borradores. `app` integra Groq y Gemini, la conexión y la
+selección de imágenes. Cada proveedor tiene su propia clave cifrada en el
+dispositivo y se selecciona en **Configuración → Asistente IA**.
+`reports` gestiona el estado temporal del análisis de reducción por
+período, moneda e idioma.
