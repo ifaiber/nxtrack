@@ -38,4 +38,8 @@
     <string name="icon_group_health">Salud y deporte</string>
     <string name="icon_emoji">Emoji</string>
     <string name="icon_show_more">Ver más iconos</string>
+    <string name="icon_color_hue">Tono</string>
+    <string name="icon_color_saturation">Saturación</string>
+    <string name="icon_color_brightness">Brillo</string>
+    <string name="icon_suggest_option">Combinación %1$d, %2$s</string>
 </resources>
