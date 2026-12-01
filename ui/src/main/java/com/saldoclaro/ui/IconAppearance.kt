@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -29,8 +30,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalDensity
 import com.saldoclaro.core.CategoryIcon
+import com.saldoclaro.core.EmojiIcon
+import com.saldoclaro.core.HexIconColor
+import com.saldoclaro.core.IconBackground
 import com.saldoclaro.core.IconColor
+import com.saldoclaro.core.IconGlyph
+import com.saldoclaro.core.IconSuggestion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.text.Normalizer
@@ -38,16 +45,18 @@ import java.util.Locale
 
 @Composable
 fun FinanceIcon(
-    icon: CategoryIcon, background: IconColor?, modifier: Modifier = Modifier, size: Dp = 40.dp
+    icon: IconGlyph, background: IconBackground?, modifier: Modifier = Modifier, size: Dp = 40.dp
 ) {
+    val swatch = (background ?: (icon as? CategoryIcon)?.defaultColor ?: IconColor.SLATE).swatch
+    val tint = if (background is HexIconColor && swatch.luminance() > 0.179f) Color.Black else Color.White
     Box(
-        modifier.size(size).background((background ?: icon.defaultColor).swatch, RoundedCornerShape(size * 0.30f)),
-        contentAlignment = Alignment.Center
-    ) { FinanceGlyph(icon, Color.White, Modifier.size(size * 0.54f)) }
+        modifier.size(size).background(swatch, RoundedCornerShape(size * 0.30f)),
+        contentAlignment = Alignment.Center,
+    ) { FinanceGlyph(icon, tint, size * 0.54f) }
 }
 
 @Composable
-fun IconAppearanceButton(icon: CategoryIcon, background: IconColor?, onClick: () -> Unit) {
+fun IconAppearanceButton(icon: IconGlyph, background: IconBackground?, onClick: () -> Unit) {
     val text = uiStrings()
     OutlinedButton(onClick = onClick, contentPadding = PaddingValues(8.dp)) {
         FinanceIcon(icon, background, size = 32.dp)
@@ -58,39 +67,53 @@ fun IconAppearanceButton(icon: CategoryIcon, background: IconColor?, onClick: ()
 
 @Composable
 fun IconAppearanceDialog(
-    icon: CategoryIcon, background: IconColor?, onClose: () -> Unit,
+    icon: IconGlyph, background: IconBackground?, onClose: () -> Unit,
     name: String,
-    suggestIcons: (suspend (String) -> List<CategoryIcon>)?,
-    onApply: (CategoryIcon, IconColor?) -> Unit
+    suggestAppearance: (suspend (String) -> List<IconSuggestion>)?,
+    onApply: (IconGlyph, IconBackground?) -> Unit
 ) {
     val text = uiStrings()
     var selectedIcon by rememberSaveable { mutableStateOf(icon) }
-    var selectedColor by rememberSaveable { mutableStateOf(background) }
+    var selectedColor by rememberSaveable { mutableStateOf(background as? IconColor) }
     var query by rememberSaveable { mutableStateOf("") }
     var group by rememberSaveable { mutableStateOf<IconGroup?>(null) }
     val scope = rememberCoroutineScope()
-    var suggestions by remember(name) { mutableStateOf(emptyList<CategoryIcon>()) }
+    var suggestions by remember(name) { mutableStateOf(emptyList<IconSuggestion>()) }
     var suggesting by remember(name) { mutableStateOf(false) }
     var suggestionStatus by remember(name) { mutableStateOf<Int?>(null) }
-    val visible = remember(query, group, text) {
+    var customColor by rememberSaveable { mutableStateOf((background as? HexIconColor)?.hex) }
+    val validCustomColor = customColor?.let(HexIconColor::parse)
+    var visibleLimit by rememberSaveable(query, group) { mutableIntStateOf(40) }
+    val visible = remember(query, group, text, icon) {
         val search = query.trim().iconSearchKey()
-        (group?.icons ?: CategoryIcon.entries).filter {
-            search in text.label(it).iconSearchKey()
+        val builtIn = (group?.icons ?: CategoryIcon.entries).map { IconChoice(it, text.label(it)) }
+        val extra = additionalIconCatalog.filter { (group == null || it.group == group) && it.icon.isRenderable }
+            .map { IconChoice(it.icon, text(it.label)) }
+        val current = if (group == null && icon is EmojiIcon && extra.none { it.icon == icon }) {
+            listOf(IconChoice(icon, text(Strings.string.icon_emoji)))
+        } else emptyList()
+        (current + builtIn + extra).filter {
+            search in it.label.iconSearchKey() || search == it.icon.name.iconSearchKey()
         }
     }
 
-    FormDialog(text(Strings.string.copy_icono_y_fondo), onClose, { onApply(selectedIcon, selectedColor) }, fitViewport = true) {
+    FormDialog(
+        text(Strings.string.copy_icono_y_fondo), onClose,
+        { onApply(selectedIcon, validCustomColor ?: selectedColor) },
+        enabled = customColor == null || validCustomColor != null,
+        fitViewport = true,
+    ) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            FinanceIcon(selectedIcon, selectedColor, size = 64.dp)
+            FinanceIcon(selectedIcon, validCustomColor ?: selectedColor, size = 64.dp)
         }
         Text(text(Strings.string.copy_color_de_fondo), style = MaterialTheme.typography.labelLarge)
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             IconColor.entries.chunked(4).forEach { row ->
                 Row(Modifier.fillMaxWidth()) {
                     row.forEach { color ->
-                        val active = selectedColor == color
+                        val active = customColor == null && selectedColor == color
                         Box(Modifier.weight(1f).heightIn(min = 48.dp)
-                            .selectable(active, role = Role.RadioButton) { selectedColor = color }
+                            .selectable(active, role = Role.RadioButton) { selectedColor = color; customColor = null }
                             .semantics { contentDescription = text.label(color) },
                             contentAlignment = Alignment.Center
                         ) {
@@ -103,18 +126,33 @@ fun IconAppearanceDialog(
                     }
                 }
             }
-            FilterChip(selectedColor == null, { selectedColor = null }, { Text(text(Strings.string.copy_color_automatico)) })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(customColor == null && selectedColor == null, { selectedColor = null; customColor = null },
+                    { Text(text(Strings.string.copy_color_automatico)) })
+                FilterChip(customColor != null, { customColor = if (customColor == null) "#" else null },
+                    { Text(text(Strings.string.icon_custom_color)) })
+            }
+            customColor?.let { hex ->
+                OutlinedTextField(
+                    value = hex,
+                    onValueChange = { if (it.length <= 7) customColor = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("#RRGGBB") },
+                    isError = hex.length == 7 && validCustomColor == null,
+                    singleLine = true,
+                )
+            }
         }
         Text(text(Strings.string.copy_icono), style = MaterialTheme.typography.labelLarge)
         OutlinedButton(
-            enabled = suggestIcons != null && name.isNotBlank() && !suggesting,
+            enabled = suggestAppearance != null && name.isNotBlank() && !suggesting,
             onClick = {
-                if (suggestIcons != null && !suggesting) {
+                if (suggestAppearance != null && !suggesting) {
                     suggesting = true
                     suggestionStatus = null
                     scope.launch {
                         try {
-                            suggestions = suggestIcons(name.trim())
+                            suggestions = suggestAppearance(name.trim()).filter { it.icon.isRenderable }
                             if (suggestions.isEmpty()) suggestionStatus = Strings.string.icon_suggest_empty
                         } catch (cancelled: CancellationException) {
                             throw cancelled
@@ -131,14 +169,36 @@ fun IconAppearanceDialog(
             Text(text(if (suggesting) Strings.string.icon_suggest_busy else Strings.string.icon_suggest))
         }
         Text(text(when {
-            suggestIcons == null -> Strings.string.icon_suggest_config
+            suggestAppearance == null -> Strings.string.icon_suggest_config
             name.isBlank() -> Strings.string.icon_suggest_name
             else -> Strings.string.icon_suggest_prompt
         }), style = MaterialTheme.typography.bodySmall)
         suggestionStatus?.let { Text(text(it), style = MaterialTheme.typography.bodySmall) }
         if (suggestions.isNotEmpty()) {
             Text(text(Strings.string.icon_suggest_results), style = MaterialTheme.typography.labelLarge)
-            IconChoices(suggestions, selectedIcon) { selectedIcon = it }
+            Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                suggestions.forEach { pair ->
+                    val active = pair.icon == selectedIcon && pair.background == validCustomColor
+                    Column(
+                        Modifier.weight(1f).heightIn(min = 84.dp).clip(RoundedCornerShape(12.dp))
+                            .background(if (active) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                            .selectable(active, role = Role.RadioButton) {
+                                selectedIcon = pair.icon
+                                customColor = pair.background.hex
+                            }
+                            .semantics {
+                                val label = (pair.icon as? CategoryIcon)?.let(text::label)
+                                    ?: (pair.icon as? EmojiIcon)?.glyph.orEmpty()
+                                contentDescription = "$label · ${pair.background.hex}"
+                            },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        FinanceIcon(pair.icon, pair.background, size = 42.dp)
+                        Text(pair.background.hex, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
         }
         OutlinedTextField(
             query, { query = it }, Modifier.fillMaxWidth(),
@@ -151,25 +211,29 @@ fun IconAppearanceDialog(
             }
         }
         if (visible.isEmpty()) Text(text(Strings.string.icon_empty))
-        IconChoices(visible, selectedIcon) { selectedIcon = it }
+        IconChoices(visible.take(visibleLimit), selectedIcon) { selectedIcon = it }
+        if (visible.size > visibleLimit) {
+            TextButton(onClick = { visibleLimit += 28 }) { Text(text(Strings.string.icon_show_more)) }
+        }
     }
 }
 
-private enum class IconGroup(val label: Int, val icons: List<CategoryIcon>) {
+internal enum class IconGroup(val label: Int, val icons: List<CategoryIcon>) {
     FINANCE(Strings.string.icon_group_finance, listOf(
         CategoryIcon.BANK, CategoryIcon.CASH, CategoryIcon.CARD, CategoryIcon.SAVINGS, CategoryIcon.MONEY,
         CategoryIcon.WALLET, CategoryIcon.INSURANCE, CategoryIcon.INVESTMENT, CategoryIcon.EMERGENCY,
     )),
     DAILY(Strings.string.icon_group_daily, listOf(
-        CategoryIcon.FOOD, CategoryIcon.HOME, CategoryIcon.SHOPPING, CategoryIcon.HEALTH, CategoryIcon.LEISURE,
+        CategoryIcon.FOOD, CategoryIcon.HOME, CategoryIcon.SHOPPING,
         CategoryIcon.RESTAURANT, CategoryIcon.COFFEE, CategoryIcon.GROCERIES, CategoryIcon.UTILITIES,
-        CategoryIcon.PHARMACY, CategoryIcon.SUBSCRIPTION, CategoryIcon.PHONE,
+        CategoryIcon.SUBSCRIPTION, CategoryIcon.PHONE,
     )),
+    HEALTH(Strings.string.icon_group_health, listOf(CategoryIcon.HEALTH, CategoryIcon.PHARMACY)),
     TRAVEL(Strings.string.icon_group_travel, listOf(
         CategoryIcon.TRANSPORT, CategoryIcon.CAR, CategoryIcon.PUBLIC_TRANSIT, CategoryIcon.FUEL, CategoryIcon.TRAVEL,
     )),
     OTHER(Strings.string.icon_group_other, listOf(
-        CategoryIcon.GENERAL, CategoryIcon.EDUCATION, CategoryIcon.MAINTENANCE, CategoryIcon.WORK,
+        CategoryIcon.GENERAL, CategoryIcon.LEISURE, CategoryIcon.EDUCATION, CategoryIcon.MAINTENANCE, CategoryIcon.WORK,
         CategoryIcon.FAMILY, CategoryIcon.GIFTS,
     )),
 }
@@ -179,23 +243,24 @@ private val iconSearchMarks = Regex("\\p{M}+")
 private fun String.iconSearchKey(): String =
     Normalizer.normalize(this, Normalizer.Form.NFD).replace(iconSearchMarks, "").lowercase(Locale.ROOT)
 
+private data class IconChoice(val icon: IconGlyph, val label: String)
+
 @Composable
-private fun IconChoices(icons: List<CategoryIcon>, selected: CategoryIcon, onSelect: (CategoryIcon) -> Unit) {
-    val text = uiStrings()
+private fun IconChoices(icons: List<IconChoice>, selected: IconGlyph, onSelect: (IconGlyph) -> Unit) {
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         icons.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { option ->
-                    val active = selected == option
+                    val active = selected == option.icon
                     Column(Modifier.weight(1f).height(68.dp).clip(RoundedCornerShape(12.dp))
                         .background(if (active) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-                        .selectable(active, role = Role.RadioButton) { onSelect(option) }
+                        .selectable(active, role = Role.RadioButton) { onSelect(option.icon) }
                         .padding(horizontal = 2.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        FinanceGlyph(option, MaterialTheme.colorScheme.onSurface, Modifier.size(23.dp))
-                        Text(text.label(option), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
+                        FinanceGlyph(option.icon, MaterialTheme.colorScheme.onSurface, 23.dp)
+                        Text(option.label, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
                             maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -206,7 +271,15 @@ private fun IconChoices(icons: List<CategoryIcon>, selected: CategoryIcon, onSel
 }
 
 @Composable
-private fun FinanceGlyph(icon: CategoryIcon, tint: Color, modifier: Modifier) {
+private fun FinanceGlyph(icon: IconGlyph, tint: Color, size: Dp) {
+    if (icon is EmojiIcon && remember(icon) { icon.isRenderable }) {
+        Text(
+            icon.glyph, modifier = Modifier.size(size), textAlign = TextAlign.Center, maxLines = 1,
+            fontSize = with(LocalDensity.current) { (size * 0.82f).toSp() },
+            lineHeight = with(LocalDensity.current) { size.toSp() },
+        )
+        return
+    }
     val painter = when (icon) {
         CategoryIcon.BANK -> painterResource(Strings.drawable.ic_account_bank)
         CategoryIcon.CASH -> painterResource(Strings.drawable.ic_account_cash)
@@ -243,20 +316,16 @@ private fun FinanceGlyph(icon: CategoryIcon, tint: Color, modifier: Modifier) {
             else -> Icons.AutoMirrored.Filled.List
         })
     }
-    Icon(painter, contentDescription = null, tint = tint, modifier = modifier)
+    Icon(painter, contentDescription = null, tint = tint, modifier = Modifier.size(size))
 }
 
-private val IconColor.swatch: Color
-    get() = when (this) {
-        IconColor.TEAL -> Color(0xFF00796D)
-        IconColor.BLUE -> Color(0xFF3461BB)
-        IconColor.VIOLET -> Color(0xFF7151BD)
-        IconColor.GREEN -> Color(0xFF327445)
-        IconColor.ROSE -> Color(0xFFAA3773)
-        IconColor.CORAL -> Color(0xFFB04436)
-        IconColor.AMBER -> Color(0xFF926007)
-        IconColor.SLATE -> Color(0xFF546579)
-    }
+private val emojiPaint = android.graphics.Paint()
+
+private val IconGlyph.isRenderable: Boolean
+    get() = this is CategoryIcon || this is EmojiIcon && emojiPaint.hasGlyph(glyph)
+
+private val IconBackground.swatch: Color
+    get() = Color(0xFF000000 or rgb.toLong())
 
 private val CategoryIcon.defaultColor: IconColor
     get() = when (this) {

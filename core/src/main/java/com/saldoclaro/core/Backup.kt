@@ -26,7 +26,8 @@ object BackupCodec {
             record("id" to it.id, "name" to it.name, "type" to it.type.name, "currency" to it.currency.name,
                 "openingMinor" to it.openingMinor, "archived" to it.archived,
                 "creditLimitMinor" to it.creditLimitMinor, "details" to it.details,
-                "icon" to it.icon?.backupFallback?.name, "catalogIcon" to it.icon?.catalogName, "iconColor" to it.iconColor?.name)
+                "icon" to it.icon?.backupFallback?.name, "catalogIcon" to it.icon?.catalogName, "iconColor" to (it.iconColor as? IconColor)?.name,
+                "iconColorHex" to (it.iconColor as? HexIconColor)?.hex)
         },
         "reconciliations" to rows(data.reconciliations) {
             record("id" to it.id, "accountId" to it.accountId, "date" to LocalDate.ofEpochDay(it.day).toString(),
@@ -35,7 +36,8 @@ object BackupCodec {
         "categories" to rows(data.categories) {
             record("id" to it.id, "name" to it.name, "type" to it.type.name, "icon" to it.icon.backupFallback.name,
                 "catalogIcon" to it.icon.catalogName,
-                "parentId" to it.parentId, "archived" to it.archived, "iconColor" to it.iconColor?.name)
+                "parentId" to it.parentId, "archived" to it.archived, "iconColor" to (it.iconColor as? IconColor)?.name,
+                "iconColorHex" to (it.iconColor as? HexIconColor)?.hex)
         },
         "movements" to rows(data.movements, ::encodeMovement),
         "recurringRules" to rows(data.recurrence.rules) {
@@ -74,7 +76,7 @@ object BackupCodec {
                 Account(required("id").integer(), required("name").text(), required("type").enumValue(),
                     required("currency").enumValue(), required("openingMinor").integer(), required("archived").flag(),
                     optional("creditLimitMinor")?.integer() ?: 0, optional("details")?.text().orEmpty(),
-                    iconFromCatalog() ?: optional("icon")?.enumValue<CategoryIcon>(), optional("iconColor")?.enumValue<IconColor>())
+                    iconFromCatalog() ?: optional("icon")?.enumValue<CategoryIcon>(), iconBackground())
             },
             reconciliations = root.optionalRecords("reconciliations") {
                 AccountReconciliation(required("id").integer(), required("accountId").integer(), required("date").date(),
@@ -83,7 +85,7 @@ object BackupCodec {
             categories = root.records("categories") {
                 Category(required("id").text(), required("name").text(), required("type").enumValue(),
                     iconFromCatalog() ?: required("icon").enumValue<CategoryIcon>(), optional("parentId")?.text(), required("archived").flag(),
-                    optional("iconColor")?.enumValue<IconColor>())
+                    iconBackground())
             },
             movements = root.records("movements") { decodeMovement() },
             recurrence = RecurringState(
@@ -156,8 +158,11 @@ object BackupCodec {
 
     private fun JsonObject.optional(name: String): JsonElement? = get(name)?.takeUnless(JsonElement::isJsonNull)
 
-    private fun JsonObject.iconFromCatalog(): CategoryIcon? =
-        optional("catalogIcon")?.text()?.let { name -> CategoryIcon.entries.find { it.name == name } }
+    private fun JsonObject.iconFromCatalog(): IconGlyph? =
+        optional("catalogIcon")?.text()?.let(IconGlyph::parse)
+    private fun JsonObject.iconBackground(): IconBackground? =
+        optional("iconColorHex")?.text()?.let(HexIconColor::parse) ?: optional("iconColor")?.enumValue<IconColor>()
+
     private fun JsonObject.required(name: String): JsonElement =
         requireNotNull(optional(name)) { "Falta el campo $name en el respaldo." }
 
@@ -297,10 +302,10 @@ internal fun FinanceSnapshot.validateBackup() {
     }
 }
 
-private val CategoryIcon.catalogName: String?
+private val IconGlyph.catalogName: String?
     get() = name.takeUnless { backupFallback == this }
 
-private val CategoryIcon.backupFallback: CategoryIcon
+private val IconGlyph.backupFallback: CategoryIcon
     get() = when (this) {
         CategoryIcon.WALLET -> CategoryIcon.CASH
         CategoryIcon.INSURANCE, CategoryIcon.EMERGENCY, CategoryIcon.EDUCATION, CategoryIcon.WORK -> CategoryIcon.GENERAL
@@ -311,5 +316,6 @@ private val CategoryIcon.backupFallback: CategoryIcon
         CategoryIcon.PHARMACY -> CategoryIcon.HEALTH
         CategoryIcon.SUBSCRIPTION -> CategoryIcon.LEISURE
         CategoryIcon.CAR, CategoryIcon.PUBLIC_TRANSIT, CategoryIcon.FUEL, CategoryIcon.TRAVEL -> CategoryIcon.TRANSPORT
-        else -> this
+        is CategoryIcon -> this
+        is EmojiIcon -> CategoryIcon.GENERAL
     }

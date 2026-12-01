@@ -492,7 +492,7 @@ private fun FinanceApp(
                     },
                     onEditMovement = { correctingId = it.id },
                     onDeleteMovement = { deletingId = it.id },
-                    suggestIcons = if (geminiCredentials.configured()) iconProvider::suggestIcons else null,
+                    suggestAppearance = if (geminiCredentials.configured()) iconProvider::suggestAppearance else null,
                 )
                 movementAccountId?.let { accountId ->
                     val close = { movementAccountId = null }
@@ -537,7 +537,7 @@ private fun FinanceApp(
                     data,
                     onSave = { change { repository.saveCategory(it) } },
                     onDelete = { id, onDeleted -> change(onSuccess = onDeleted) { repository.deleteCategory(id) } },
-                    suggestIcons = if (geminiCredentials.configured()) iconProvider::suggestIcons else null,
+                    suggestAppearance = if (geminiCredentials.configured()) iconProvider::suggestAppearance else null,
                 )
             }
             composable(Destination.SETTINGS.route) {

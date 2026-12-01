@@ -19,10 +19,10 @@ data class Category(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val name: String,
     val type: MovementType,
-    val icon: CategoryIcon,
+    val icon: IconGlyph,
     val parentId: String? = null,
     val archived: Boolean = false,
-    val iconColor: IconColor? = null,
+    val iconColor: IconBackground? = null,
 )
 
 private val initialCategories = listOf(
@@ -48,8 +48,8 @@ data class Account(
     val archived: Boolean = false,
     @ColumnInfo(defaultValue = "0") val creditLimitMinor: Long = 0,
     @ColumnInfo(defaultValue = "''") val details: String = "",
-    val icon: CategoryIcon? = null,
-    val iconColor: IconColor? = null,
+    val icon: IconGlyph? = null,
+    val iconColor: IconBackground? = null,
 )
 
 @Entity(
@@ -274,7 +274,7 @@ internal interface FinanceDao {
 }
 
 @Database(entities = [Account::class, Movement::class, Budget::class, Category::class, RecurringRule::class, PendingOccurrence::class, BankDraft::class, AccountReconciliation::class], version = 14)
-@TypeConverters(BudgetConverters::class)
+@TypeConverters(BudgetConverters::class, IconAppearanceConverters::class)
 internal abstract class FinanceDatabase : RoomDatabase() {
     abstract fun finance(): FinanceDao
     abstract fun recurrences(): RecurrenceDao

@@ -26,12 +26,16 @@
     <string name="icon_group_other">Other</string>
     <string name="icon_search">Search icons</string>
     <string name="icon_empty">No icons match your search.</string>
-    <string name="icon_suggest">Suggest icons with Gemini</string>
+    <string name="icon_suggest">Suggest icon and color with Gemini</string>
     <string name="icon_suggest_prompt">The name you entered will be sent to Gemini.</string>
     <string name="icon_suggest_name">Enter a name before asking for a suggestion.</string>
     <string name="icon_suggest_config">Set up a Gemini key in AI assistant settings to get suggestions.</string>
-    <string name="icon_suggest_busy">Looking for icons…</string>
-    <string name="icon_suggest_results">Suggested icons</string>
+    <string name="icon_suggest_busy">Looking for combinations…</string>
+    <string name="icon_suggest_results">Suggested combinations</string>
     <string name="icon_suggest_failed">Gemini suggestions could not be loaded.</string>
-    <string name="icon_suggest_empty">Gemini found no suitable icons.</string>
+    <string name="icon_suggest_empty">Gemini found no suitable combination.</string>
+    <string name="icon_custom_color">Custom color</string>
+    <string name="icon_group_health">Health and sports</string>
+    <string name="icon_emoji">Emoji</string>
+    <string name="icon_show_more">Show more icons</string>
 </resources>

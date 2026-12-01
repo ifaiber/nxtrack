@@ -9,6 +9,23 @@ class BackupTest {
     private val demo = checkNotNull(javaClass.getResourceAsStream("/SaldoClaro-demostracion.json"))
         .bufferedReader(Charsets.UTF_8).use { it.readText() }
 
+    @Test fun customIconAndColorSurviveBackupAndDatabaseEncoding() {
+        val glyph = requireNotNull(EmojiIcon.parse("🦜"))
+        val color = requireNotNull(HexIconColor.parse("#5C2E78"))
+        val snapshot = FinanceSnapshot(
+            accounts = listOf(Account(1, "Ahorros", AccountType.BANK, CurrencyCode.COP, 0,
+                icon = glyph, iconColor = color)),
+            categories = listOf(Category("pets", "Mascotas", MovementType.EXPENSE, glyph, iconColor = color)),
+        )
+        val backup = BackupCodec.encode(snapshot)
+        assertEquals(snapshot, BackupCodec.decode(backup))
+        val converters = IconAppearanceConverters()
+        assertEquals(glyph, converters.glyphFromText(converters.glyphToText(glyph)))
+        assertEquals(color, converters.backgroundFromText(converters.backgroundToText(color)))
+        assertEquals(CategoryIcon.CASH, converters.glyphFromText("CASH"))
+        assertEquals(IconColor.GREEN, converters.backgroundFromText("GREEN"))
+    }
+
     @Test fun demonstrationBackupRoundTripsWithLinkedData() {
         val data = BackupCodec.decode(demo)
         assertEquals(7, data.accounts.size)

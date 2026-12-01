@@ -19,7 +19,7 @@ import com.saldoclaro.ui.*
 @Composable
 fun CategoriesScreen(
     data: FinanceSnapshot, onSave: (Category) -> Unit, onDelete: (String, () -> Unit) -> Unit,
-    suggestIcons: (suspend (String) -> List<CategoryIcon>)? = null,
+    suggestAppearance: (suspend (String) -> List<IconSuggestion>)? = null,
 ) {
     val text = uiStrings()
     var type by rememberSaveable { mutableStateOf(MovementType.EXPENSE) }
@@ -85,7 +85,7 @@ fun CategoriesScreen(
 
     val selected = editing?.let(data.categoryById::get)
     if (adding || selected != null) {
-        CategoryEditor(selected, type, current?.id, suggestIcons, onClose = { adding = false; editing = null }) {
+        CategoryEditor(selected, type, current?.id, suggestAppearance, onClose = { adding = false; editing = null }) {
             onSave(it)
             adding = false
             editing = null
@@ -101,7 +101,7 @@ private fun BackHandlerIf(enabled: Boolean, onBack: () -> Unit) {
 @Composable
 private fun CategoryEditor(
     existing: Category?, type: MovementType, parentId: String?,
-    suggestIcons: (suspend (String) -> List<CategoryIcon>)?,
+    suggestAppearance: (suspend (String) -> List<IconSuggestion>)?,
     onClose: () -> Unit, onSave: (Category) -> Unit
 ) {
     val text = uiStrings()
@@ -129,7 +129,7 @@ private fun CategoryEditor(
         }
     }
     if (choosingAppearance) {
-        IconAppearanceDialog(icon, iconColor, { choosingAppearance = false }, name, suggestIcons) { selected, background ->
+        IconAppearanceDialog(icon, iconColor, { choosingAppearance = false }, name, suggestAppearance) { selected, background ->
             icon = selected
             iconColor = background
             choosingAppearance = false

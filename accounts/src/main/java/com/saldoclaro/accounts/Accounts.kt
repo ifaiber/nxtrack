@@ -35,7 +35,7 @@ fun AccountsScreen(
     onAddMovement: (Long, Long) -> Unit,
     onEditMovement: (Movement) -> Unit,
     onDeleteMovement: (Movement) -> Unit,
-    suggestIcons: (suspend (String) -> List<CategoryIcon>)? = null,
+    suggestAppearance: (suspend (String) -> List<IconSuggestion>)? = null,
 ) {
     val text = uiStrings()
     var adding by rememberSaveable { mutableStateOf(false) }
@@ -56,7 +56,7 @@ fun AccountsScreen(
             AccountEditor(editing, projection?.currentMinor ?: editing?.let { account ->
                 data.balanceAt(account, today())
             } ?: 0L, mainCurrency, liquidity?.closingDay, projection, onEnableLiquidityAlerts,
-                onClose = { adding = false; editingId = null }, onSave = onSave, suggestIcons = suggestIcons)
+                onClose = { adding = false; editingId = null }, onSave = onSave, suggestAppearance = suggestAppearance)
         }
         return
     }
@@ -119,7 +119,7 @@ private fun AccountEditor(
     account: Account?, storedBalance: Long, mainCurrency: CurrencyCode, closingDay: LocalDate?,
     projection: AccountProjection?, onEnableLiquidityAlerts: (() -> Unit)?,
     onClose: () -> Unit, onSave: suspend (Account, Long?) -> Unit,
-    suggestIcons: (suspend (String) -> List<CategoryIcon>)?,
+    suggestAppearance: (suspend (String) -> List<IconSuggestion>)?,
 ) {
     val text = uiStrings()
     var name by rememberSaveable { mutableStateOf(account?.name.orEmpty()) }
@@ -222,7 +222,7 @@ private fun AccountEditor(
     }
 
     if (choosingAppearance) {
-        IconAppearanceDialog(icon ?: type.defaultIcon, iconColor, { choosingAppearance = false }, name, suggestIcons) { selected, background ->
+        IconAppearanceDialog(icon ?: type.defaultIcon, iconColor, { choosingAppearance = false }, name, suggestAppearance) { selected, background ->
             icon = selected.takeUnless { it == type.defaultIcon }
             iconColor = background
             choosingAppearance = false

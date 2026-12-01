@@ -1,15 +1,29 @@
 package com.saldoclaro.app.assistant
 
 import com.saldoclaro.core.CategoryIcon
+import com.saldoclaro.core.EmojiIcon
+import com.saldoclaro.core.HexIconColor
+import com.saldoclaro.core.IconSuggestion
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class GeminiResponseTest {
-    @Test fun suggestionsOnlyReturnUpToThreeDistinctCatalogIcons() {
-        val response = JSONObject("""{"icons":["CAR","CAR","UNKNOWN",12,"FUEL","TRAVEL","CASH"]}""")
-        assertEquals(listOf(CategoryIcon.CAR, CategoryIcon.FUEL, CategoryIcon.TRAVEL), decodeIconSuggestions(response))
+    @Test fun suggestionsAcceptOutsideCatalogAndSkipInvalidOrDuplicatePairs() {
+        val response = JSONObject("""
+            {"suggestions":[
+                {"icon":"CAR","color":"#234567"}, {"icon":"CAR","color":"#234567"},
+                {"icon":"🦜","color":"#abcDEF"}, {"icon":"FUEL","color":"#123"},
+                {"icon":"text 🦜","color":"#456789"}, {"icon":"CAR","color":"#FFFFFF"},
+                {"icon":"TRAVEL","color":"#000000"}, 12
+            ]}
+        """.trimIndent())
+        assertEquals(listOf(
+            IconSuggestion(CategoryIcon.CAR, HexIconColor.parse("#234567")!!),
+            IconSuggestion(EmojiIcon.parse("🦜")!!, HexIconColor.parse("#ABCDEF")!!),
+            IconSuggestion(CategoryIcon.CAR, HexIconColor.parse("#FFFFFF")!!),
+        ), decodeIconSuggestions(response))
     }
 
     @Test fun buildsTextImageAndStructuredRequests() {
