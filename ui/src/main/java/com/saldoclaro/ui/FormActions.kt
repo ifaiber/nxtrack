@@ -139,23 +139,36 @@ fun FormHeader(
 fun FormDialog(
     title: String, onClose: () -> Unit, onApply: () -> Unit,
     enabled: Boolean = true, confirmLabel: String = uiStrings()(Strings.string.copy_aplicar),
+    fitViewport: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val text = uiStrings()
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-            Surface(
-                Modifier.widthIn(max = 420.dp).fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh
-            ) {
-                Column(Modifier.dismissKeyboardOnBackgroundTap()) {
-                    FormHeader(title, onClose, onApply, enabled, confirmLabel = confirmLabel, backLabel = text(Strings.string.copy_cancelar))
-                    Column(
-                        Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
-                            .padding(start = 14.dp, end = 14.dp, bottom = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp), content = content
-                    )
+    Dialog(
+        onDismissRequest = onClose,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = !fitViewport),
+    ) {
+        val window = if (fitViewport) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
+        Box(window, contentAlignment = Alignment.Center) {
+            if (fitViewport) {
+                Box(Modifier.matchParentSize()
+                    .clickable(interactionSource = null, indication = null, onClick = onClose)
+                    .clearAndSetSemantics {})
+            }
+            val panelArea = if (fitViewport) Modifier.safeDrawingPadding().padding(vertical = 12.dp) else Modifier
+            Box(panelArea.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                Surface(
+                    Modifier.widthIn(max = 420.dp).fillMaxWidth(),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ) {
+                    Column(Modifier.dismissKeyboardOnBackgroundTap()) {
+                        FormHeader(title, onClose, onApply, enabled, confirmLabel = confirmLabel, backLabel = text(Strings.string.copy_cancelar))
+                        Column(
+                            Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())
+                                .padding(start = 14.dp, end = 14.dp, bottom = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp), content = content
+                        )
+                    }
                 }
             }
         }

@@ -79,7 +79,7 @@ fun IconAppearanceDialog(
         }
     }
 
-    FormDialog(text(Strings.string.copy_icono_y_fondo), onClose, { onApply(selectedIcon, selectedColor) }) {
+    FormDialog(text(Strings.string.copy_icono_y_fondo), onClose, { onApply(selectedIcon, selectedColor) }, fitViewport = true) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             FinanceIcon(selectedIcon, selectedColor, size = 64.dp)
         }
