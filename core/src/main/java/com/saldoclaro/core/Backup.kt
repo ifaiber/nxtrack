@@ -26,14 +26,15 @@ object BackupCodec {
             record("id" to it.id, "name" to it.name, "type" to it.type.name, "currency" to it.currency.name,
                 "openingMinor" to it.openingMinor, "archived" to it.archived,
                 "creditLimitMinor" to it.creditLimitMinor, "details" to it.details,
-                "icon" to it.icon?.name, "iconColor" to it.iconColor?.name)
+                "icon" to it.icon?.backupFallback?.name, "catalogIcon" to it.icon?.catalogName, "iconColor" to it.iconColor?.name)
         },
         "reconciliations" to rows(data.reconciliations) {
             record("id" to it.id, "accountId" to it.accountId, "date" to LocalDate.ofEpochDay(it.day).toString(),
                 "recordedMinor" to it.recordedMinor, "statementMinor" to it.statementMinor)
         },
         "categories" to rows(data.categories) {
-            record("id" to it.id, "name" to it.name, "type" to it.type.name, "icon" to it.icon.name,
+            record("id" to it.id, "name" to it.name, "type" to it.type.name, "icon" to it.icon.backupFallback.name,
+                "catalogIcon" to it.icon.catalogName,
                 "parentId" to it.parentId, "archived" to it.archived, "iconColor" to it.iconColor?.name)
         },
         "movements" to rows(data.movements, ::encodeMovement),
@@ -73,7 +74,7 @@ object BackupCodec {
                 Account(required("id").integer(), required("name").text(), required("type").enumValue(),
                     required("currency").enumValue(), required("openingMinor").integer(), required("archived").flag(),
                     optional("creditLimitMinor")?.integer() ?: 0, optional("details")?.text().orEmpty(),
-                    optional("icon")?.enumValue<CategoryIcon>(), optional("iconColor")?.enumValue<IconColor>())
+                    iconFromCatalog() ?: optional("icon")?.enumValue<CategoryIcon>(), optional("iconColor")?.enumValue<IconColor>())
             },
             reconciliations = root.optionalRecords("reconciliations") {
                 AccountReconciliation(required("id").integer(), required("accountId").integer(), required("date").date(),
@@ -81,7 +82,7 @@ object BackupCodec {
             },
             categories = root.records("categories") {
                 Category(required("id").text(), required("name").text(), required("type").enumValue(),
-                    required("icon").enumValue(), optional("parentId")?.text(), required("archived").flag(),
+                    iconFromCatalog() ?: required("icon").enumValue<CategoryIcon>(), optional("parentId")?.text(), required("archived").flag(),
                     optional("iconColor")?.enumValue<IconColor>())
             },
             movements = root.records("movements") { decodeMovement() },
@@ -154,6 +155,9 @@ object BackupCodec {
         required(name).array().map { it.record().decode() }
 
     private fun JsonObject.optional(name: String): JsonElement? = get(name)?.takeUnless(JsonElement::isJsonNull)
+
+    private fun JsonObject.iconFromCatalog(): CategoryIcon? =
+        optional("catalogIcon")?.text()?.let { name -> CategoryIcon.entries.find { it.name == name } }
     private fun JsonObject.required(name: String): JsonElement =
         requireNotNull(optional(name)) { "Falta el campo $name en el respaldo." }
 
@@ -292,3 +296,20 @@ internal fun FinanceSnapshot.validateBackup() {
             budget.selectedCategoryIds.all { categoryById[it]?.type == MovementType.EXPENSE }) { "Hay un presupuesto inválido en el respaldo." }
     }
 }
+
+private val CategoryIcon.catalogName: String?
+    get() = name.takeUnless { backupFallback == this }
+
+private val CategoryIcon.backupFallback: CategoryIcon
+    get() = when (this) {
+        CategoryIcon.WALLET -> CategoryIcon.CASH
+        CategoryIcon.INSURANCE, CategoryIcon.EMERGENCY, CategoryIcon.EDUCATION, CategoryIcon.WORK -> CategoryIcon.GENERAL
+        CategoryIcon.INVESTMENT -> CategoryIcon.SAVINGS
+        CategoryIcon.RESTAURANT, CategoryIcon.COFFEE -> CategoryIcon.FOOD
+        CategoryIcon.GROCERIES, CategoryIcon.GIFTS -> CategoryIcon.SHOPPING
+        CategoryIcon.UTILITIES, CategoryIcon.PHONE, CategoryIcon.MAINTENANCE, CategoryIcon.FAMILY -> CategoryIcon.HOME
+        CategoryIcon.PHARMACY -> CategoryIcon.HEALTH
+        CategoryIcon.SUBSCRIPTION -> CategoryIcon.LEISURE
+        CategoryIcon.CAR, CategoryIcon.PUBLIC_TRANSIT, CategoryIcon.FUEL, CategoryIcon.TRAVEL -> CategoryIcon.TRANSPORT
+        else -> this
+    }

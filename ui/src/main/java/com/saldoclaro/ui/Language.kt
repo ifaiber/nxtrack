@@ -62,6 +62,26 @@ fun UiStrings.label(value: CategoryIcon): String = invoke(when (value) {
     CategoryIcon.CASH -> R.string.copy_efectivo
     CategoryIcon.CARD -> R.string.copy_tarjeta
     CategoryIcon.SAVINGS -> R.string.copy_ahorros
+    CategoryIcon.WALLET -> R.string.icon_wallet
+    CategoryIcon.INSURANCE -> R.string.icon_insurance
+    CategoryIcon.INVESTMENT -> R.string.icon_investment
+    CategoryIcon.EMERGENCY -> R.string.icon_emergency
+    CategoryIcon.RESTAURANT -> R.string.icon_restaurant
+    CategoryIcon.COFFEE -> R.string.icon_coffee
+    CategoryIcon.GROCERIES -> R.string.icon_groceries
+    CategoryIcon.UTILITIES -> R.string.icon_utilities
+    CategoryIcon.PHARMACY -> R.string.icon_pharmacy
+    CategoryIcon.EDUCATION -> R.string.icon_education
+    CategoryIcon.SUBSCRIPTION -> R.string.icon_subscription
+    CategoryIcon.PHONE -> R.string.icon_phone
+    CategoryIcon.CAR -> R.string.icon_car
+    CategoryIcon.PUBLIC_TRANSIT -> R.string.icon_public_transit
+    CategoryIcon.FUEL -> R.string.icon_fuel
+    CategoryIcon.TRAVEL -> R.string.icon_travel
+    CategoryIcon.MAINTENANCE -> R.string.icon_maintenance
+    CategoryIcon.WORK -> R.string.icon_work
+    CategoryIcon.FAMILY -> R.string.icon_family
+    CategoryIcon.GIFTS -> R.string.icon_gifts
 })
 
 fun UiStrings.label(value: IconColor): String = invoke(when (value) {

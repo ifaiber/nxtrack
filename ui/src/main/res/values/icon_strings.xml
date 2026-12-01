@@ -1,0 +1,37 @@
+<resources>
+    <string name="icon_wallet">Billetera</string>
+    <string name="icon_insurance">Seguro</string>
+    <string name="icon_investment">Inversión</string>
+    <string name="icon_emergency">Emergencia</string>
+    <string name="icon_restaurant">Restaurante</string>
+    <string name="icon_coffee">Café</string>
+    <string name="icon_groceries">Mercado</string>
+    <string name="icon_utilities">Servicios</string>
+    <string name="icon_pharmacy">Farmacia</string>
+    <string name="icon_education">Educación</string>
+    <string name="icon_subscription">Suscripción</string>
+    <string name="icon_phone">Telefonía</string>
+    <string name="icon_car">Carro</string>
+    <string name="icon_public_transit">Transporte público</string>
+    <string name="icon_fuel">Combustible</string>
+    <string name="icon_travel">Viajes</string>
+    <string name="icon_maintenance">Mantenimiento</string>
+    <string name="icon_work">Trabajo</string>
+    <string name="icon_family">Familia</string>
+    <string name="icon_gifts">Regalos</string>
+    <string name="icon_group_all">Todos</string>
+    <string name="icon_group_finance">Finanzas</string>
+    <string name="icon_group_daily">Vida diaria</string>
+    <string name="icon_group_travel">Movilidad</string>
+    <string name="icon_group_other">Otros</string>
+    <string name="icon_search">Buscar iconos</string>
+    <string name="icon_empty">No hay iconos para esta búsqueda.</string>
+    <string name="icon_suggest">Sugerir icono con Gemini</string>
+    <string name="icon_suggest_prompt">Se enviará a Gemini el nombre que escribiste.</string>
+    <string name="icon_suggest_name">Escribe primero un nombre para pedir una sugerencia.</string>
+    <string name="icon_suggest_config">Configura una clave de Gemini en Asistente IA para pedir sugerencias.</string>
+    <string name="icon_suggest_busy">Buscando iconos…</string>
+    <string name="icon_suggest_results">Iconos sugeridos</string>
+    <string name="icon_suggest_failed">No se pudieron obtener sugerencias de Gemini.</string>
+    <string name="icon_suggest_empty">Gemini no encontró un icono adecuado.</string>
+</resources>

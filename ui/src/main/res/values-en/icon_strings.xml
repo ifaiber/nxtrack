@@ -1,0 +1,37 @@
+<resources>
+    <string name="icon_wallet">Wallet</string>
+    <string name="icon_insurance">Insurance</string>
+    <string name="icon_investment">Investment</string>
+    <string name="icon_emergency">Emergency</string>
+    <string name="icon_restaurant">Restaurant</string>
+    <string name="icon_coffee">Coffee</string>
+    <string name="icon_groceries">Groceries</string>
+    <string name="icon_utilities">Utilities</string>
+    <string name="icon_pharmacy">Pharmacy</string>
+    <string name="icon_education">Education</string>
+    <string name="icon_subscription">Subscription</string>
+    <string name="icon_phone">Phone</string>
+    <string name="icon_car">Car</string>
+    <string name="icon_public_transit">Public transit</string>
+    <string name="icon_fuel">Fuel</string>
+    <string name="icon_travel">Travel</string>
+    <string name="icon_maintenance">Repairs</string>
+    <string name="icon_work">Work</string>
+    <string name="icon_family">Family</string>
+    <string name="icon_gifts">Gifts</string>
+    <string name="icon_group_all">All</string>
+    <string name="icon_group_finance">Finance</string>
+    <string name="icon_group_daily">Daily life</string>
+    <string name="icon_group_travel">Travel and transport</string>
+    <string name="icon_group_other">Other</string>
+    <string name="icon_search">Search icons</string>
+    <string name="icon_empty">No icons match your search.</string>
+    <string name="icon_suggest">Suggest icons with Gemini</string>
+    <string name="icon_suggest_prompt">The name you entered will be sent to Gemini.</string>
+    <string name="icon_suggest_name">Enter a name before asking for a suggestion.</string>
+    <string name="icon_suggest_config">Set up a Gemini key in AI assistant settings to get suggestions.</string>
+    <string name="icon_suggest_busy">Looking for icons…</string>
+    <string name="icon_suggest_results">Suggested icons</string>
+    <string name="icon_suggest_failed">Gemini suggestions could not be loaded.</string>
+    <string name="icon_suggest_empty">Gemini found no suitable icons.</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.saldoclaro.core
 
+import com.google.gson.JsonParser
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.YearMonth
@@ -40,5 +41,20 @@ class BackupTest {
         )
         assertTrue(data.categories.isEmpty())
         assertEquals(data, BackupCodec.decode(BackupCodec.encode(data)))
+    }
+
+    @Test fun backupKeepsCatalogIconsAndProvidesAnIconForOlderApps() {
+        val data = FinanceSnapshot(
+            accounts = listOf(Account(1, "Cuenta", AccountType.BANK, CurrencyCode.COP, 0, icon = CategoryIcon.WALLET)),
+            categories = listOf(Category("coffee", "Café", MovementType.EXPENSE, CategoryIcon.COFFEE)),
+        )
+        val backup = BackupCodec.encode(data)
+        assertEquals(data, BackupCodec.decode(backup))
+        val legacyJson = JsonParser.parseString(backup).asJsonObject
+        legacyJson.getAsJsonArray("accounts")[0].asJsonObject.remove("catalogIcon")
+        legacyJson.getAsJsonArray("categories")[0].asJsonObject.remove("catalogIcon")
+        val legacy = BackupCodec.decode(legacyJson.toString())
+        assertEquals(CategoryIcon.CASH, legacy.accounts.single().icon)
+        assertEquals(CategoryIcon.FOOD, legacy.categories.single().icon)
     }
 }

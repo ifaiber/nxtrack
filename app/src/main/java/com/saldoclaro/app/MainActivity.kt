@@ -175,12 +175,15 @@ private fun FinanceApp(
         val selectedId = assistantSettings.getString("provider", null)
         mutableStateOf(AssistantService.entries.find { it.storageId == selectedId } ?: AssistantService.GROQ)
     }
-    val assistantCredentials = remember(context, assistantService) {
-        AssistantCredentials(context.applicationContext, assistantService)
-    }
+    val geminiCredentials = remember(context) { AssistantCredentials(context.applicationContext, AssistantService.GEMINI) }
+    val groqCredentials = remember(context) { AssistantCredentials(context.applicationContext, AssistantService.GROQ) }
+    val assistantCredentials = if (assistantService == AssistantService.GEMINI) geminiCredentials else groqCredentials
     val assistantConnection = remember(context) { AssistantConnection(context.applicationContext) }
     val assistantProvider = remember(assistantService, assistantConnection, assistantCredentials) {
         RemoteAssistantProvider(AssistantTransport(assistantService, assistantConnection, assistantCredentials::read))
+    }
+    val iconProvider = remember(assistantConnection, geminiCredentials) {
+        RemoteAssistantProvider(AssistantTransport(AssistantService.GEMINI, assistantConnection, geminiCredentials::read))
     }
     val scope = rememberCoroutineScope()
     val reductionSession = remember(scope, assistantProvider) {
@@ -489,6 +492,7 @@ private fun FinanceApp(
                     },
                     onEditMovement = { correctingId = it.id },
                     onDeleteMovement = { deletingId = it.id },
+                    suggestIcons = if (geminiCredentials.configured()) iconProvider::suggestIcons else null,
                 )
                 movementAccountId?.let { accountId ->
                     val close = { movementAccountId = null }
@@ -533,6 +537,7 @@ private fun FinanceApp(
                     data,
                     onSave = { change { repository.saveCategory(it) } },
                     onDelete = { id, onDeleted -> change(onSuccess = onDeleted) { repository.deleteCategory(id) } },
+                    suggestIcons = if (geminiCredentials.configured()) iconProvider::suggestIcons else null,
                 )
             }
             composable(Destination.SETTINGS.route) {

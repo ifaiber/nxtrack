@@ -3,7 +3,9 @@ package com.saldoclaro.ui
 import com.saldoclaro.ui.R as Strings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -23,10 +25,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.saldoclaro.core.CategoryIcon
 import com.saldoclaro.core.IconColor
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import java.text.Normalizer
+import java.util.Locale
 
 @Composable
 fun FinanceIcon(
@@ -51,11 +59,25 @@ fun IconAppearanceButton(icon: CategoryIcon, background: IconColor?, onClick: ()
 @Composable
 fun IconAppearanceDialog(
     icon: CategoryIcon, background: IconColor?, onClose: () -> Unit,
+    name: String,
+    suggestIcons: (suspend (String) -> List<CategoryIcon>)?,
     onApply: (CategoryIcon, IconColor?) -> Unit
 ) {
     val text = uiStrings()
     var selectedIcon by rememberSaveable { mutableStateOf(icon) }
     var selectedColor by rememberSaveable { mutableStateOf(background) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var group by rememberSaveable { mutableStateOf<IconGroup?>(null) }
+    val scope = rememberCoroutineScope()
+    var suggestions by remember(name) { mutableStateOf(emptyList<CategoryIcon>()) }
+    var suggesting by remember(name) { mutableStateOf(false) }
+    var suggestionStatus by remember(name) { mutableStateOf<Int?>(null) }
+    val visible = remember(query, group, text) {
+        val search = query.trim().iconSearchKey()
+        (group?.icons ?: CategoryIcon.entries).filter {
+            search in text.label(it).iconSearchKey()
+        }
+    }
 
     FormDialog(text(Strings.string.copy_icono_y_fondo), onClose, { onApply(selectedIcon, selectedColor) }) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -84,19 +106,100 @@ fun IconAppearanceDialog(
             FilterChip(selectedColor == null, { selectedColor = null }, { Text(text(Strings.string.copy_color_automatico)) })
         }
         Text(text(Strings.string.copy_icono), style = MaterialTheme.typography.labelLarge)
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            CategoryIcon.entries.chunked(4).forEach { row ->
-                Row(Modifier.fillMaxWidth()) {
-                    row.forEach { option ->
-                        val active = selectedIcon == option
-                        Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
-                            .background(if (active) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-                            .selectable(active, role = Role.RadioButton) { selectedIcon = option }
-                            .semantics { contentDescription = text.label(option) },
-                            contentAlignment = Alignment.Center
-                        ) { FinanceGlyph(option, MaterialTheme.colorScheme.onSurface, Modifier.size(23.dp)) }
+        OutlinedButton(
+            enabled = suggestIcons != null && name.isNotBlank() && !suggesting,
+            onClick = {
+                if (suggestIcons != null && !suggesting) {
+                    suggesting = true
+                    suggestionStatus = null
+                    scope.launch {
+                        try {
+                            suggestions = suggestIcons(name.trim())
+                            if (suggestions.isEmpty()) suggestionStatus = Strings.string.icon_suggest_empty
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            suggestions = emptyList()
+                            suggestionStatus = Strings.string.icon_suggest_failed
+                        } finally {
+                            suggesting = false
+                        }
                     }
                 }
+            },
+        ) {
+            Text(text(if (suggesting) Strings.string.icon_suggest_busy else Strings.string.icon_suggest))
+        }
+        Text(text(when {
+            suggestIcons == null -> Strings.string.icon_suggest_config
+            name.isBlank() -> Strings.string.icon_suggest_name
+            else -> Strings.string.icon_suggest_prompt
+        }), style = MaterialTheme.typography.bodySmall)
+        suggestionStatus?.let { Text(text(it), style = MaterialTheme.typography.bodySmall) }
+        if (suggestions.isNotEmpty()) {
+            Text(text(Strings.string.icon_suggest_results), style = MaterialTheme.typography.labelLarge)
+            IconChoices(suggestions, selectedIcon) { selectedIcon = it }
+        }
+        OutlinedTextField(
+            query, { query = it }, Modifier.fillMaxWidth(),
+            label = { Text(text(Strings.string.icon_search)) }, singleLine = true,
+        )
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(group == null, { group = null }, { Text(text(Strings.string.icon_group_all)) })
+            IconGroup.entries.forEach { option ->
+                FilterChip(group == option, { group = option }, { Text(text(option.label)) })
+            }
+        }
+        if (visible.isEmpty()) Text(text(Strings.string.icon_empty))
+        IconChoices(visible, selectedIcon) { selectedIcon = it }
+    }
+}
+
+private enum class IconGroup(val label: Int, val icons: List<CategoryIcon>) {
+    FINANCE(Strings.string.icon_group_finance, listOf(
+        CategoryIcon.BANK, CategoryIcon.CASH, CategoryIcon.CARD, CategoryIcon.SAVINGS, CategoryIcon.MONEY,
+        CategoryIcon.WALLET, CategoryIcon.INSURANCE, CategoryIcon.INVESTMENT, CategoryIcon.EMERGENCY,
+    )),
+    DAILY(Strings.string.icon_group_daily, listOf(
+        CategoryIcon.FOOD, CategoryIcon.HOME, CategoryIcon.SHOPPING, CategoryIcon.HEALTH, CategoryIcon.LEISURE,
+        CategoryIcon.RESTAURANT, CategoryIcon.COFFEE, CategoryIcon.GROCERIES, CategoryIcon.UTILITIES,
+        CategoryIcon.PHARMACY, CategoryIcon.SUBSCRIPTION, CategoryIcon.PHONE,
+    )),
+    TRAVEL(Strings.string.icon_group_travel, listOf(
+        CategoryIcon.TRANSPORT, CategoryIcon.CAR, CategoryIcon.PUBLIC_TRANSIT, CategoryIcon.FUEL, CategoryIcon.TRAVEL,
+    )),
+    OTHER(Strings.string.icon_group_other, listOf(
+        CategoryIcon.GENERAL, CategoryIcon.EDUCATION, CategoryIcon.MAINTENANCE, CategoryIcon.WORK,
+        CategoryIcon.FAMILY, CategoryIcon.GIFTS,
+    )),
+}
+
+private val iconSearchMarks = Regex("\\p{M}+")
+
+private fun String.iconSearchKey(): String =
+    Normalizer.normalize(this, Normalizer.Form.NFD).replace(iconSearchMarks, "").lowercase(Locale.ROOT)
+
+@Composable
+private fun IconChoices(icons: List<CategoryIcon>, selected: CategoryIcon, onSelect: (CategoryIcon) -> Unit) {
+    val text = uiStrings()
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        icons.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth()) {
+                row.forEach { option ->
+                    val active = selected == option
+                    Column(Modifier.weight(1f).height(68.dp).clip(RoundedCornerShape(12.dp))
+                        .background(if (active) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                        .selectable(active, role = Role.RadioButton) { onSelect(option) }
+                        .padding(horizontal = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        FinanceGlyph(option, MaterialTheme.colorScheme.onSurface, Modifier.size(23.dp))
+                        Text(text.label(option), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -109,6 +212,20 @@ private fun FinanceGlyph(icon: CategoryIcon, tint: Color, modifier: Modifier) {
         CategoryIcon.CASH -> painterResource(Strings.drawable.ic_account_cash)
         CategoryIcon.CARD -> painterResource(Strings.drawable.ic_account_card)
         CategoryIcon.SAVINGS -> painterResource(Strings.drawable.ic_account_savings)
+        CategoryIcon.WALLET -> painterResource(Strings.drawable.ic_finance_wallet)
+        CategoryIcon.INSURANCE -> painterResource(Strings.drawable.ic_finance_insurance)
+        CategoryIcon.INVESTMENT -> painterResource(Strings.drawable.ic_finance_investment)
+        CategoryIcon.RESTAURANT -> painterResource(Strings.drawable.ic_finance_restaurant)
+        CategoryIcon.COFFEE -> painterResource(Strings.drawable.ic_finance_coffee)
+        CategoryIcon.GROCERIES -> painterResource(Strings.drawable.ic_finance_groceries)
+        CategoryIcon.UTILITIES -> painterResource(Strings.drawable.ic_finance_utilities)
+        CategoryIcon.PHARMACY -> painterResource(Strings.drawable.ic_finance_pharmacy)
+        CategoryIcon.EDUCATION -> painterResource(Strings.drawable.ic_finance_education)
+        CategoryIcon.CAR -> painterResource(Strings.drawable.ic_finance_car)
+        CategoryIcon.PUBLIC_TRANSIT -> painterResource(Strings.drawable.ic_finance_transit)
+        CategoryIcon.FUEL -> painterResource(Strings.drawable.ic_finance_fuel)
+        CategoryIcon.TRAVEL -> painterResource(Strings.drawable.ic_finance_travel)
+        CategoryIcon.GIFTS -> painterResource(Strings.drawable.ic_finance_gift)
         else -> rememberVectorPainter(when (icon) {
             CategoryIcon.FOOD -> Icons.Default.Favorite
             CategoryIcon.HOME -> Icons.Default.Home
@@ -117,6 +234,12 @@ private fun FinanceGlyph(icon: CategoryIcon, tint: Color, modifier: Modifier) {
             CategoryIcon.HEALTH -> Icons.Default.Add
             CategoryIcon.LEISURE -> Icons.Default.Star
             CategoryIcon.MONEY -> Icons.Default.AccountBox
+            CategoryIcon.EMERGENCY -> Icons.Default.Warning
+            CategoryIcon.SUBSCRIPTION -> Icons.Default.Refresh
+            CategoryIcon.PHONE -> Icons.Default.Phone
+            CategoryIcon.MAINTENANCE -> Icons.Default.Build
+            CategoryIcon.WORK -> Icons.Default.Create
+            CategoryIcon.FAMILY -> Icons.Default.Person
             else -> Icons.AutoMirrored.Filled.List
         })
     }
@@ -144,4 +267,12 @@ private val CategoryIcon.defaultColor: IconColor
         CategoryIcon.MONEY, CategoryIcon.SAVINGS -> IconColor.GREEN
         CategoryIcon.CASH -> IconColor.TEAL
         CategoryIcon.GENERAL, CategoryIcon.CARD -> IconColor.SLATE
+        CategoryIcon.WALLET, CategoryIcon.INVESTMENT -> IconColor.GREEN
+        CategoryIcon.INSURANCE, CategoryIcon.CAR, CategoryIcon.PUBLIC_TRANSIT -> IconColor.BLUE
+        CategoryIcon.EMERGENCY, CategoryIcon.PHARMACY, CategoryIcon.RESTAURANT -> IconColor.CORAL
+        CategoryIcon.COFFEE, CategoryIcon.UTILITIES, CategoryIcon.FUEL -> IconColor.AMBER
+        CategoryIcon.GROCERIES, CategoryIcon.TRAVEL -> IconColor.TEAL
+        CategoryIcon.EDUCATION, CategoryIcon.SUBSCRIPTION -> IconColor.VIOLET
+        CategoryIcon.FAMILY, CategoryIcon.GIFTS -> IconColor.ROSE
+        CategoryIcon.PHONE, CategoryIcon.MAINTENANCE, CategoryIcon.WORK -> IconColor.SLATE
     }

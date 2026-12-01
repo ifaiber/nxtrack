@@ -1,11 +1,17 @@
 package com.saldoclaro.app.assistant
 
+import com.saldoclaro.core.CategoryIcon
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class GeminiResponseTest {
+    @Test fun suggestionsOnlyReturnUpToThreeDistinctCatalogIcons() {
+        val response = JSONObject("""{"icons":["CAR","CAR","UNKNOWN",12,"FUEL","TRAVEL","CASH"]}""")
+        assertEquals(listOf(CategoryIcon.CAR, CategoryIcon.FUEL, CategoryIcon.TRAVEL), decodeIconSuggestions(response))
+    }
+
     @Test fun buildsTextImageAndStructuredRequests() {
         val request = geminiRequest("System", "Describe", "aW1hZ2U=", true, 4096)
         assertEquals("System", request.getJSONObject("systemInstruction").getJSONArray("parts")
