@@ -406,4 +406,7 @@
     <string name="repeat_occurrence_count">Occurrences</string>
     <string name="repeat_business_days_hint">Monday through Friday, including holidays that fall on weekdays.</string>
     <string name="repeat_existing_month_rule">Current rule: %1$s. If you change the date, it will repeat on the day you choose.</string>
+    <string name="transfer_external_destination">External destination</string>
+    <string name="transfer_external_recipient">Recipient name (optional)</string>
+    <string name="budget_not_available">This budget is no longer available.</string>
 </resources>

@@ -17,6 +17,9 @@ internal class MovementEdits(private val previous: Movement, private val edited:
             type = if (routingChanged) edited.type else target.type,
             accountId = if (routingChanged) edited.accountId else target.accountId,
             destinationId = if (routingChanged) edited.destinationId else target.destinationId,
+            externalRecipient = if (routingChanged || previous.externalRecipient != edited.externalRecipient) {
+                edited.externalRecipient
+            } else target.externalRecipient,
             amountMinor = if (routingChanged || amountChanged) edited.amountMinor else target.amountMinor,
             receivedMinor = if (routingChanged || amountChanged) edited.receivedMinor else target.receivedMinor,
             category = if (routingChanged || categoryChanged) edited.category else target.category,

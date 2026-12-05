@@ -10,14 +10,17 @@ import java.time.LocalDate
 
 object BackupCodec {
     private const val FORMAT = "saldo-claro"
-    private const val VERSION = 8
+    private const val VERSION = 9
     private val gson = GsonBuilder().setStrictness(Strictness.STRICT).setPrettyPrinting().create()
 
     fun encode(data: FinanceSnapshot): String = gson.toJson(record(
         "format" to FORMAT,
         "version" to when {
+            data.movements.any(Movement::isExternalTransfer) ||
+                data.recurrence.rules.any { it.template.isExternalTransfer } ||
+                data.recurrence.pending.any { it.template.isExternalTransfer } -> VERSION
             data.recurrence.rules.any { it.variableAmount && it.template.type != MovementType.EXPENSE } ||
-                data.recurrence.pending.any { it.variableAmount && it.template.type != MovementType.EXPENSE } -> VERSION
+                data.recurrence.pending.any { it.variableAmount && it.template.type != MovementType.EXPENSE } -> 8
             data.recurrence.rules.any { it.interval != 1 || it.endDay != null || it.frequency == RepeatFrequency.BUSINESS_DAYS } -> 7
             data.budgets.any { it.directCategoryIds.isNotEmpty() } -> 6
             else -> 5
@@ -117,7 +120,7 @@ object BackupCodec {
     private fun encodeMovement(item: Movement): JsonObject =
         record("id" to item.id, "type" to item.type.name, "accountId" to item.accountId,
             "amountMinor" to item.amountMinor, "destinationId" to item.destinationId, "receivedMinor" to item.receivedMinor,
-            "category" to item.category, "subcategory" to item.subcategory, "minuteOfDay" to item.minuteOfDay,
+            "externalRecipient" to item.externalRecipient, "category" to item.category, "subcategory" to item.subcategory, "minuteOfDay" to item.minuteOfDay,
             "note" to item.note, "date" to LocalDate.ofEpochDay(item.day).toString(),
             "seriesRuleId" to item.occurrence?.ruleId,
             "seriesDate" to item.occurrence?.let { LocalDate.ofEpochDay(it.scheduledDay).toString() })
@@ -128,7 +131,8 @@ object BackupCodec {
         destinationId = optional("destinationId")?.integer(), receivedMinor = optional("receivedMinor")?.integer(),
         category = optional("category")?.text(), subcategory = optional("subcategory")?.text(),
         minuteOfDay = optional("minuteOfDay")?.number(), note = required("note").text(),
-        day = required("date").date(), occurrence = decodeOccurrence()
+        day = required("date").date(), occurrence = decodeOccurrence(),
+        externalRecipient = optional("externalRecipient")?.text()
     )
 
     private fun JsonObject.decodeOccurrence(): SeriesOccurrence? {
@@ -278,16 +282,12 @@ internal fun FinanceSnapshot.validateBackup() {
         }
         if (movement.type == MovementType.TRANSFER) {
             val destination = accountById[movement.destinationId]
-            val received = movement.receivedMinor
-            val validReceived = if (variable) received == null else destination != null &&
-                received != null && received in 1..MAX_MINOR &&
-                (source.currency != destination.currency || received == movement.amountMinor)
-            require(destination != null && destination.id != source.id && validReceived &&
+            require(movement.hasValidTransferDestination(source, destination, variable) &&
                 movement.category == null && movement.subcategory == null) { "Hay una transferencia inválida en el respaldo." }
         } else {
             val category = categoryById[movement.category]
             require(category != null && category.type == movement.type && category.parentId == null &&
-                movement.destinationId == null && movement.receivedMinor == null &&
+                movement.destinationId == null && movement.receivedMinor == null && movement.externalRecipient == null &&
                 (movement.subcategory == null || movement.subcategory != category.id && roots[movement.subcategory] == category.id)) {
                 "Hay un movimiento con una categoría o cuenta de destino inválida."
             }

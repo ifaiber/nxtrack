@@ -169,3 +169,9 @@ fun UiStrings.repeatInterval(frequency: RepeatFrequency, interval: Int): String 
         RepeatFrequency.YEARLY -> R.plurals.repeat_every_years
     }, count)
 }
+
+
+fun UiStrings.transferDestinationName(data: FinanceSnapshot, movement: Movement): String? =
+    if (movement.isExternalTransfer) movement.externalRecipient?.takeIf(String::isNotBlank)
+        ?: invoke(R.string.transfer_external_destination)
+    else data.accountById[movement.destinationId]?.name

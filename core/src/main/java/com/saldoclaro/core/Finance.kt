@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.ZonedDateTime
 import java.time.YearMonth
 
 enum class CurrencyCode { COP, USD }
@@ -76,7 +77,22 @@ data class Movement(
     val note: String = "",
     val day: Long,
     @Embedded(prefix = "series_") val occurrence: SeriesOccurrence? = null,
-)
+    val externalRecipient: String? = null,
+) {
+    val isExternalTransfer: Boolean get() = type == MovementType.TRANSFER && destinationId == null
+}
+
+const val MAX_EXTERNAL_RECIPIENT_LENGTH = 80
+
+internal fun Movement.hasValidTransferDestination(source: Account, destination: Account?, variable: Boolean = false): Boolean {
+    if (isExternalTransfer) {
+        return receivedMinor == null && (externalRecipient?.length ?: 0) <= MAX_EXTERNAL_RECIPIENT_LENGTH
+    }
+    return destination != null && source.id != destination.id && externalRecipient == null &&
+        if (variable) receivedMinor == null
+        else receivedMinor != null && receivedMinor in 1..MAX_MINOR &&
+            (source.currency != destination.currency || amountMinor == receivedMinor)
+}
 
 internal inline fun Movement.forEachAccountDelta(add: (accountId: Long, delta: Long) -> Unit) {
     add(accountId, if (type == MovementType.INCOME) amountMinor else -amountMinor)
@@ -156,7 +172,7 @@ interface FinanceRepository {
     ): ReconciliationResult
     suspend fun archiveAccount(account: Account, archived: Boolean)
     val recurrence: Flow<RecurringState>
-    suspend fun processRecurrences(today: Long)
+    suspend fun processRecurrences(now: ZonedDateTime = ZonedDateTime.now())
     suspend fun saveMovement(movement: Movement, repeat: RepeatSettings? = null)
     suspend fun scheduleRecurrence(movement: Movement, settings: RepeatSettings)
     suspend fun editMovement(movement: Movement, scope: SeriesScope)
@@ -273,7 +289,7 @@ internal interface FinanceDao {
     @Delete suspend fun delete(budget: Budget)
 }
 
-@Database(entities = [Account::class, Movement::class, Budget::class, Category::class, RecurringRule::class, PendingOccurrence::class, BankDraft::class, AccountReconciliation::class], version = 14)
+@Database(entities = [Account::class, Movement::class, Budget::class, Category::class, RecurringRule::class, PendingOccurrence::class, BankDraft::class, AccountReconciliation::class], version = 15)
 @TypeConverters(BudgetConverters::class, IconAppearanceConverters::class)
 internal abstract class FinanceDatabase : RoomDatabase() {
     abstract fun finance(): FinanceDao
@@ -282,7 +298,7 @@ internal abstract class FinanceDatabase : RoomDatabase() {
 
 fun localFinanceRepository(context: Context): FinanceRepository = RoomFinanceRepository(
     Room.databaseBuilder(context.applicationContext, FinanceDatabase::class.java, "saldo-claro.db")
-        .addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6, migration6To7, migration7To8, migration8To9, migration9To10, migration10To11, migration11To12, migration12To13, migration13To14)
+        .addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6, migration6To7, migration7To8, migration8To9, migration9To10, migration10To11, migration11To12, migration12To13, migration13To14, migration14To15)
         .build()
 )
 
@@ -366,6 +382,14 @@ private fun seedCategories(db: SupportSQLiteDatabase) {
     }
 }
 
+internal val migration14To15 = object : Migration(14, 15) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE movements ADD COLUMN externalRecipient TEXT")
+        db.execSQL("ALTER TABLE recurring_rules ADD COLUMN template_externalRecipient TEXT")
+        db.execSQL("ALTER TABLE recurring_pending ADD COLUMN template_externalRecipient TEXT")
+    }
+}
+
 internal class RoomFinanceRepository(private val database: FinanceDatabase) : FinanceRepository {
     private val dao = database.finance()
     private val recurring = RoomRecurrences(database, ::validatedMovement)
@@ -376,11 +400,12 @@ internal class RoomFinanceRepository(private val database: FinanceDatabase) : Fi
         FinanceSnapshot(accounts, movements, budgets, categories, reconciliations = reconciliations)
     }
 
-    override suspend fun processRecurrences(today: Long) = recurring.processDue(today)
+    override suspend fun processRecurrences(now: ZonedDateTime) = recurring.processDue(now)
     override suspend fun scheduleRecurrence(movement: Movement, settings: RepeatSettings) {
         database.withTransaction {
-            require(settings.firstDay != null && settings.firstDay > today())
-            recurring.create(movement, settings)
+            val earliest = today()
+            require(settings.firstDay != null && settings.firstDay >= earliest) { "Selecciona hoy o una fecha futura." }
+            recurring.create(movement, settings, earliest)
         }
     }
 
@@ -494,16 +519,12 @@ internal class RoomFinanceRepository(private val database: FinanceDatabase) : Fi
         val source = requireNotNull(dao.account(movement.accountId)) { "Selecciona una cuenta." }
         require(!source.archived || previous?.accountId == source.id) { "La cuenta está archivada." }
         return if (movement.type == MovementType.TRANSFER) {
-            val destination = requireNotNull(movement.destinationId?.let { dao.account(it) }) {
-                "Selecciona una cuenta de destino."
-            }
-            require(!destination.archived || previous?.destinationId == destination.id) { "El destino está archivado." }
-            require(destination.id != source.id) { "El origen y el destino deben ser distintos." }
-            require(movement.receivedMinor != null && movement.receivedMinor in 1..MAX_MINOR) { "Introduce el importe recibido." }
-            require(source.currency != destination.currency || movement.amountMinor == movement.receivedMinor) {
-                "En la misma moneda, ambos importes deben ser iguales."
-            }
-            movement.copy(category = null, subcategory = null, note = movement.note.trim())
+            val destination = movement.destinationId?.let { dao.account(it) }
+            val transfer = movement.copy(category = null, subcategory = null, note = movement.note.trim(),
+                externalRecipient = movement.externalRecipient?.trim()?.takeUnless(String::isBlank))
+            require(transfer.hasValidTransferDestination(source, destination)) { "Revisa el destino y el importe de la transferencia." }
+            require(destination == null || !destination.archived || previous?.destinationId == destination.id) { "El destino está archivado." }
+            transfer
         } else {
             val category = movement.category?.let { dao.category(it) }
             require(category?.type == movement.type && category.parentId == null &&
@@ -516,7 +537,7 @@ internal class RoomFinanceRepository(private val database: FinanceDatabase) : Fi
                     "Selecciona una subcategoría activa."
                 }
             }
-            movement.copy(destinationId = null, receivedMinor = null, note = movement.note.trim())
+            movement.copy(destinationId = null, receivedMinor = null, externalRecipient = null, note = movement.note.trim())
         }
     }
 

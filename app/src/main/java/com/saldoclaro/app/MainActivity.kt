@@ -37,6 +37,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -151,6 +153,7 @@ private enum class Destination(val route: String, val title: Int, val icon: Imag
     RECURRING("recurring", Strings.string.copy_recurrentes, Icons.Default.CheckCircle),
     ACCOUNTS("accounts", Strings.string.copy_cuentas, Icons.Default.Star),
     BUDGETS("budgets", Strings.string.copy_presupuestos, Icons.Default.CheckCircle),
+    BUDGET_DETAIL("budgets/{budgetId}", Strings.string.copy_presupuestos, Icons.Default.CheckCircle),
     SETTINGS("settings", Strings.string.copy_opciones, Icons.Default.Star),
     HOME_SECTIONS("home-sections", Strings.string.copy_editar_secciones, Icons.Default.Star),
     REPORT_SECTIONS("report-sections", Strings.string.copy_editar_secciones, Icons.Default.Star),
@@ -203,6 +206,15 @@ private fun FinanceApp(
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         notificationsEnabled = RecurringReminders.enabled(context)
         liquidityNotificationsEnabled = LiquidityNotifications.enabled(context)
+    }
+    LaunchedEffect(context) {
+        val permissions = context.getSharedPreferences("notification_permissions", Context.MODE_PRIVATE)
+        if (!permissions.getBoolean("requested_on_start", false) && RecurringReminders.needsPermission(context) &&
+            (preferences.notifications.recurringReminders || preferences.notifications.liquidityAlerts)
+        ) {
+            permissions.edit().putBoolean("requested_on_start", true).apply()
+            permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
     val enableNotifications: (() -> Unit)? = if (notificationsEnabled) null else {
         {
@@ -404,6 +416,7 @@ private fun FinanceApp(
                     preferences.smartFeatures,
                     { openPage(Destination.ACCOUNTS) },
                     { openPage(Destination.BUDGETS) },
+                    { budgetId -> nav.navigate("budgets/$budgetId") { launchSingleTop = true } },
                     { goToTab(Destination.REPORTS) },
                     { openPage(Destination.HOME_SECTIONS) },
                     pendingContent = {
@@ -454,7 +467,7 @@ private fun FinanceApp(
                     onDeleteRule = { rule -> change { repository.deleteRecurrence(rule.id) } },
                     onPause = { rule, pause, resumeDay -> change {
                         repository.pauseRecurrence(rule.id, pause, today(), resumeDay)
-                        if (!pause) repository.processRecurrences(today())
+                        if (!pause) repository.processRecurrences()
                     } },
                     onSkip = { rule -> change { repository.skipRecurrence(rule.id, rule.template.day) } },
                     onReview = ::review,
@@ -592,8 +605,17 @@ private fun FinanceApp(
                     },
                     onConfigured = { assistantConfigured = it }, onBack = { nav.popBackStack() })
             }
-            composable(Destination.BUDGETS.route) {
-                BudgetsScreen(data, preferences.currency, preferences.monthCycle, loadedRecurrence, preferences.smartFeatures, { nav.popBackStack() }, { change { repository.saveBudget(it) } }, { change { repository.deleteBudget(it) } })
+            val budgetScreen: @Composable (Long?) -> Unit = { budgetId ->
+                BudgetsScreen(data, preferences.currency, preferences.monthCycle, loadedRecurrence, preferences.smartFeatures,
+                    onClose = { nav.popBackStack() },
+                    onSave = { change { repository.saveBudget(it) } },
+                    onDelete = { change { repository.deleteBudget(it) } },
+                    initialBudgetId = budgetId,
+                )
+            }
+            composable(Destination.BUDGETS.route) { budgetScreen(null) }
+            composable(Destination.BUDGET_DETAIL.route, arguments = listOf(navArgument("budgetId") { type = NavType.LongType })) {
+                budgetScreen(it.arguments?.getLong("budgetId"))
             }
         }
     }

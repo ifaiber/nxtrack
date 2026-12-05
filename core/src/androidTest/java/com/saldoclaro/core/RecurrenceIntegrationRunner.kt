@@ -9,6 +9,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 class RecurrenceIntegrationRunner : Instrumentation() {
     override fun onCreate(arguments: Bundle?) {
@@ -26,12 +28,32 @@ class RecurrenceIntegrationRunner : Instrumentation() {
                 withRepository { verifyReconciliation(it) }
                 withRepository { verifyCategoryDeletion(it) }
                 withRepository { verifyVariableTransfer(it) }
+                withRepository { verifyScheduledExternalTransfer(it) }
             }
-            finish(Activity.RESULT_OK, Bundle().apply { putString("stream", "7 finance integration checks passed\n") })
+            finish(Activity.RESULT_OK, Bundle().apply { putString("stream", "8 finance integration checks passed\n") })
         } catch (failure: Exception) {
             finish(Activity.RESULT_CANCELED, Bundle().apply { putString("stream", failure.stackTraceToString()) })
         }
     }
+
+    private suspend fun verifyScheduledExternalTransfer(repository: FinanceRepository) {
+        val scheduledDay = today()
+        val movement = Movement(type = MovementType.TRANSFER, accountId = 1, amountMinor = 12_500,
+            day = scheduledDay, minuteOfDay = 14 * 60 + 10, externalRecipient = "Proveedor")
+        val settings = RepeatSettings(RecurrenceMode.AUTOMATIC, firstDay = scheduledDay, remaining = 1)
+        repository.scheduleRecurrence(movement, settings)
+        val executionTime = recurrenceTime(scheduledDay, movement.minuteOfDay, ZoneId.systemDefault())
+        repository.processRecurrences(executionTime.minusSeconds(1))
+        check(repository.backup().movements.isEmpty())
+        repository.processRecurrences(executionTime)
+        repository.processRecurrences(executionTime.plusMinutes(1))
+        val result = repository.backup()
+        check(result.movements.single().externalRecipient == "Proveedor")
+        check(result.balance(result.accounts.single()) == -12_500L)
+    }
+
+    private fun endOfDay(day: Long): ZonedDateTime =
+        recurrenceTime(day, 23 * 60 + 59, ZoneId.systemDefault())
 
     private suspend fun verifyVariableTransfer(repository: FinanceRepository) {
         repository.saveAccount(Account(name = "Dólares", type = AccountType.BANK, currency = CurrencyCode.USD, openingMinor = 0))
@@ -41,7 +63,7 @@ class RecurrenceIntegrationRunner : Instrumentation() {
             amountMinor = 0, day = start - 1)
         val settings = RepeatSettings(RecurrenceMode.MANUAL, firstDay = start, variableAmount = true)
         repository.scheduleRecurrence(template, settings)
-        repository.processRecurrences(start)
+        repository.processRecurrences(endOfDay(start))
         val snapshot = repository.backup()
         check(snapshot.movements.isEmpty())
         val pending = snapshot.recurrence.pending.single()
@@ -134,7 +156,7 @@ class RecurrenceIntegrationRunner : Instrumentation() {
         val original = expense(day(1, 31))
         repository.saveMovement(original, RepeatSettings(RecurrenceMode.AUTOMATIC))
         coroutineScope {
-            List(2) { async { repository.processRecurrences(day(4, 30)) } }.awaitAll()
+            List(2) { async { repository.processRecurrences(endOfDay(day(4, 30))) } }.awaitAll()
         }
         val catchUp = repository.backup()
         check(catchUp.movements.map(Movement::day).sorted() == listOf(day(1, 31), day(2, 28), day(3, 31), day(4, 30)))
@@ -148,7 +170,7 @@ class RecurrenceIntegrationRunner : Instrumentation() {
 
         val march = edited.movements.single { it.day == day(3, 31) }
         repository.deleteMovement(march, SeriesScope.SINGLE)
-        repository.processRecurrences(day(5, 31))
+        repository.processRecurrences(endOfDay(day(5, 31)))
         val may = repository.backup()
         check(may.movements.none { it.day == day(3, 31) })
         check(may.movements.single { it.day == day(5, 31) }.amountMinor == 2_000L)
@@ -156,7 +178,7 @@ class RecurrenceIntegrationRunner : Instrumentation() {
 
     private suspend fun verifyManualConfirmationAndSeries(repository: FinanceRepository) {
         repository.saveMovement(expense(day(1, 15)), RepeatSettings(RecurrenceMode.MANUAL))
-        repository.processRecurrences(day(4, 30))
+        repository.processRecurrences(endOfDay(day(4, 30)))
         val due = repository.backup()
         check(due.movements.size == 1)
         check(due.recurrence.pending.map { it.template.day } == listOf(day(2, 15), day(3, 15), day(4, 15)))
@@ -185,7 +207,7 @@ class RecurrenceIntegrationRunner : Instrumentation() {
         check(edited == BackupCodec.decode(BackupCodec.encode(edited)))
 
         repository.deleteMovement(saved, SeriesScope.THIS_AND_FUTURE)
-        repository.processRecurrences(day(6, 30))
+        repository.processRecurrences(endOfDay(day(6, 30)))
         val stopped = repository.backup()
         check(stopped.movements.single().day == day(1, 15))
         check(stopped.recurrence.pending.single().template.day == day(2, 15))
@@ -201,9 +223,9 @@ class RecurrenceIntegrationRunner : Instrumentation() {
         val rule = initial.recurrence.rules.single()
         check(rule.template.day == day(1, 30))
         repository.pauseRecurrence(rule.id, true, day(1, 10), day(3, 3))
-        repository.processRecurrences(day(2, 28))
+        repository.processRecurrences(endOfDay(day(2, 28)))
         check(repository.backup().recurrence.pending.isEmpty())
-        repository.processRecurrences(day(4, 15))
+        repository.processRecurrences(endOfDay(day(4, 15)))
         val resumed = repository.backup()
         check(resumed.movements.isEmpty())
         val pending = resumed.recurrence.pending.single()
@@ -217,7 +239,7 @@ class RecurrenceIntegrationRunner : Instrumentation() {
         }
         repository.resolveOccurrence(rule.id, pending.template.day, pending.template.copy(amountMinor = 1_500))
         check(repository.backup().movements.single().amountMinor == 1_500L)
-        repository.processRecurrences(day(6, 30))
+        repository.processRecurrences(endOfDay(day(6, 30)))
         val final = repository.backup()
         check(final.recurrence.pending.single().template.day == day(4, 30))
         check(final.recurrence.rules.single().remaining == 0)

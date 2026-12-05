@@ -5,6 +5,7 @@ import com.saldoclaro.ui.uiStrings
 import com.saldoclaro.ui.label
 import com.saldoclaro.ui.repeatInterval
 import com.saldoclaro.ui.movementTitle
+import com.saldoclaro.ui.transferDestinationName
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.AlertDialog
@@ -27,6 +28,7 @@ import com.saldoclaro.ui.ActionMenuItem
 import com.saldoclaro.ui.Panel
 import com.saldoclaro.ui.money
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -86,7 +88,12 @@ fun RecurringScreen(
                     rule.finished -> text(Strings.string.repeat_finished)
                     resumeDay != null -> text(Strings.string.repeat_paused_until, dateLabel(resumeDay, text.locale))
                     rule.paused -> text(Strings.string.paused_mode, schedule)
-                    else -> text(Strings.string.next_occurrence, dateLabel(rule.template.day, text.locale), schedule)
+                    else -> {
+                        val minute = rule.template.minuteOfDay ?: DEFAULT_RECURRENCE_MINUTE
+                        val time = LocalTime.ofSecondOfDay(minute * 60L)
+                            .format(DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).withLocale(text.locale))
+                        text(Strings.string.next_occurrence, "${dateLabel(rule.template.day, text.locale)} · $time", schedule)
+                    }
                 }
                 Text(status, style = MaterialTheme.typography.bodySmall)
                 rule.endDay?.let { Text(text(Strings.string.repeat_end_summary, dateLabel(it, text.locale)),
@@ -213,12 +220,12 @@ fun PendingTransactions(
 private fun TemplateSummary(data: FinanceSnapshot, movement: Movement, variable: Boolean) {
     val text = uiStrings()
     val account = data.accountById[movement.accountId]
-    val destination = data.accountById[movement.destinationId]
+    val destination = text.transferDestinationName(data, movement)
     val title = movement.note.ifBlank { text.movementTitle(data, movement) }
     if (account == null) Text(title, style = MaterialTheme.typography.titleMedium)
     else {
         AmountRow(title, if (variable) text(Strings.string.repeat_variable_amount) else money(movement.amountMinor, account.currency))
-        val accounts = if (destination == null) account.name else "${account.name} → ${destination.name}"
+        val accounts = if (destination == null) account.name else "${account.name} → $destination"
         Text("${text.label(movement.type)} · $accounts", color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall)
     }

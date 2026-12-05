@@ -3,6 +3,7 @@ package com.saldoclaro.home
 import com.saldoclaro.ui.R as Strings
 import com.saldoclaro.ui.uiStrings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -18,7 +19,8 @@ import java.time.LocalDate
 @Composable
 fun HomeScreen(
     data: FinanceSnapshot, mainCurrency: CurrencyCode, layout: HomeLayout, cycle: MonthCycle, recurrence: RecurringState?,
-    liquidity: LiquidityProjection?, smartFeatures: Set<SmartFeature>, onAccounts: () -> Unit, onBudgets: () -> Unit, onReports: () -> Unit,
+    liquidity: LiquidityProjection?, smartFeatures: Set<SmartFeature>, onAccounts: () -> Unit, onBudgets: () -> Unit, onBudget: (Long) -> Unit,
+    onReports: () -> Unit,
     onEditSections: () -> Unit, pendingContent: @Composable () -> Unit, actions: @Composable () -> Unit,
 ) {
     val text = uiStrings()
@@ -103,9 +105,15 @@ fun HomeScreen(
                             data.budgets.take(3).forEach { budget ->
                                 val window = budget.window(today, cycle = cycle)
                                 val progress = rememberBudgetProgress(data, budget, window, today, recurrence, smartFeatures)
-                                AmountRow(budget.name, money(budget.limitMinor - progress.spentToDateMinor, budget.currency))
-                                BudgetPaceBar(progress.spentToDateMinor, budget.limitMinor, progress.pace)
-                                progress.dailyAvailability?.let { BudgetDailyBadge(it, budget.currency) }
+                                Column(
+                                    Modifier.fillMaxWidth().clickable(onClickLabel = text(Strings.string.copy_ver_seguimiento)) { onBudget(budget.id) }
+                                        .padding(vertical = 6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    AmountRow(budget.name, money(budget.limitMinor - progress.spentToDateMinor, budget.currency))
+                                    BudgetPaceBar(progress.spentToDateMinor, budget.limitMinor, progress.pace)
+                                    progress.dailyAvailability?.let { BudgetDailyBadge(it, budget.currency) }
+                                }
                             }
                         }
                     }

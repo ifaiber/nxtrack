@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.saldoclaro.core.FinanceRepository
 import com.saldoclaro.core.FinanceSnapshot
-import com.saldoclaro.core.today
 import com.saldoclaro.ui.LogoBackground
 import com.saldoclaro.ui.SaldoLogo
 import com.saldoclaro.ui.uiStrings
@@ -32,7 +31,7 @@ internal fun FinanceStartup(
     val state by produceState<StartupState>(StartupState.Loading, repository, attempt) {
         value = StartupState.Loading
         try {
-            repository.processRecurrences(today())
+            repository.processRecurrences()
             repository.snapshot.collect { value = StartupState.Ready(it) }
         } catch (cancelled: CancellationException) {
             throw cancelled

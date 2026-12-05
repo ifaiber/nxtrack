@@ -60,6 +60,7 @@ fun FinanceSnapshot.filterMovements(
             path.joinToString(" › ", transform = Category::name),
             accountById[movement.accountId]?.name,
             accountById[movement.destinationId]?.name,
+            movement.externalRecipient,
         ).filterNotNull().any { movementSearchKey(it).contains(search) })
     }
 }

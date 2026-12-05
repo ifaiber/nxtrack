@@ -17,12 +17,12 @@ import android.provider.Settings
 import android.util.Log
 import com.saldoclaro.core.FinanceRepository
 import com.saldoclaro.core.SeriesOccurrence
-import com.saldoclaro.core.today
+import com.saldoclaro.core.recurrenceTime
 import com.saldoclaro.core.liquidityProjection
 import com.saldoclaro.settings.PreferencesStore
 import com.saldoclaro.ui.R as Strings
 import java.time.LocalDate
-import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -68,7 +68,7 @@ internal object RecurringReminders {
     }
 
     suspend fun refresh(context: Context, repository: FinanceRepository) {
-        repository.processRecurrences(today())
+        repository.processRecurrences()
         sync(context, repository)
         syncLiquidity(context, repository)
     }
@@ -87,7 +87,8 @@ internal object RecurringReminders {
 
     suspend fun sync(context: Context, repository: FinanceRepository) = mutex.withLock {
         val state = repository.recurrence.first()
-        val day = today()
+        val now = ZonedDateTime.now()
+        val day = now.toLocalDate().toEpochDay()
         val manager = context.getSystemService(NotificationManager::class.java)
         val alarm = context.getSystemService(AlarmManager::class.java)
         val intent = PendingIntent.getBroadcast(context, 0, Intent(context, RecurrenceAlarmReceiver::class.java),
@@ -96,15 +97,18 @@ internal object RecurringReminders {
         val settings = PreferencesStore.readNotifications(context)
         val notifications = settings.recurringReminders && enabled(context)
         val upcoming = state.rules.asSequence().filter { !it.deleted && !it.finished }
-            .mapNotNull { if (it.paused) it.resumeDay else it.template.day }
+            .mapNotNull { rule ->
+                val scheduledDay = if (rule.paused) rule.resumeDay else rule.template.day
+                scheduledDay?.let { recurrenceTime(it, rule.template.minuteOfDay, now.zone) }
+            }
         val delayed = state.pending.asSequence().mapNotNull { it.reminderDay }.filter { notifications && it > day }
         val liquidityCheck = sequenceOf(day + 1).filter { settings.liquidityAlerts && LiquidityNotifications.enabled(context) }
-        val next = (upcoming + delayed + liquidityCheck).minOrNull()
+        val reminderTimes = (delayed + liquidityCheck).map { recurrenceTime(it, null, now.zone) }
+        val next = (upcoming + reminderTimes).minOrNull()
         alarm.cancel(intent)
         if (next != null) {
-            val instant = LocalDate.ofEpochDay(next).atTime(9, 0).atZone(ZoneId.systemDefault()).toInstant()
             alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
-                maxOf(System.currentTimeMillis() + 1_000L, instant.toEpochMilli()), intent)
+                maxOf(System.currentTimeMillis() + 1_000L, next.toInstant().toEpochMilli()), intent)
         }
 
         val history = context.getSharedPreferences("recurring_notifications", Context.MODE_PRIVATE)

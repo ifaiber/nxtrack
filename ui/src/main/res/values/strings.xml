@@ -406,4 +406,7 @@
     <string name="repeat_occurrence_count">Repeticiones</string>
     <string name="repeat_business_days_hint">De lunes a viernes. Incluye los festivos que caigan entre semana.</string>
     <string name="repeat_existing_month_rule">Regla actual: %1$s. Si cambias la fecha, se repetirá en el día que elijas.</string>
+    <string name="transfer_external_destination">Destino externo</string>
+    <string name="transfer_external_recipient">Nombre del destinatario (opcional)</string>
+    <string name="budget_not_available">Este presupuesto ya no está disponible.</string>
 </resources>

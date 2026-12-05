@@ -31,16 +31,19 @@ private fun LocalDate.label(locale: Locale) = format(DateTimeFormatter.ofPattern
 @Composable
 fun BudgetsScreen(
     data: FinanceSnapshot, mainCurrency: CurrencyCode, cycle: MonthCycle, recurrence: RecurringState?, smartFeatures: Set<SmartFeature>, onClose: () -> Unit,
-    onSave: (Budget) -> Unit, onDelete: (Budget) -> Unit
+    onSave: (Budget) -> Unit, onDelete: (Budget) -> Unit, initialBudgetId: Long? = null,
 ) {
     val text = uiStrings()
     var adding by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var detailId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var detailId by rememberSaveable(initialBudgetId) { mutableStateOf(initialBudgetId) }
     var deletingId by rememberSaveable { mutableStateOf<Long?>(null) }
     val editing = data.budgets.find { it.id == editingId }
     val detail = data.budgets.find { it.id == detailId }
     val today = LocalDate.now()
+    val closeDetail = {
+        if (initialBudgetId == null) detailId = null else onClose()
+    }
 
     when {
         adding || editing != null -> {
@@ -52,10 +55,13 @@ fun BudgetsScreen(
             }
         }
         detail != null -> {
-            BackHandler { detailId = null }
+            BackHandler(onBack = closeDetail)
             key(detail.id) {
-                BudgetDetail(detail, data, today, cycle, recurrence, smartFeatures, { detailId = null }, { editingId = detail.id }, { deletingId = detail.id })
+                BudgetDetail(detail, data, today, cycle, recurrence, smartFeatures, closeDetail, { editingId = detail.id }, { deletingId = detail.id })
             }
+        }
+        initialBudgetId != null -> Page(text(Strings.string.copy_presupuestos), onBack = onClose) {
+            Text(text(Strings.string.budget_not_available))
         }
         else -> Page(text(Strings.string.copy_presupuestos), text(Strings.string.copy_elige_que_gastos_seguir_y_durante_cuanto_tiempo),
             onBack = onClose, actions = { AddAction(text(Strings.string.copy_nuevo_presupuesto)) { adding = true } }
@@ -78,7 +84,7 @@ fun BudgetsScreen(
         DeleteDialog(text(Strings.string.copy_eliminar_este_presupuesto), { deletingId = null }) {
             onDelete(budget)
             deletingId = null
-            detailId = null
+            closeDetail()
         }
     }
 }

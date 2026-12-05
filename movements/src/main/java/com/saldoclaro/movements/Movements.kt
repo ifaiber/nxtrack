@@ -266,6 +266,7 @@ private fun MovementRow(data: FinanceSnapshot, movement: Movement, onEdit: () ->
     val text = uiStrings()
     val source = data.accountById[movement.accountId] ?: return
     val destination = data.accountById[movement.destinationId]
+    val destinationName = text.transferDestinationName(data, movement)
     val style = when (movement.type) {
         MovementType.EXPENSE -> "−" to MaterialTheme.expenseColor
         MovementType.INCOME -> "+" to MaterialTheme.incomeColor
@@ -281,7 +282,7 @@ private fun MovementRow(data: FinanceSnapshot, movement: Movement, onEdit: () ->
         Column(Modifier.weight(1f)) {
             Text(text.movementTitle(data, movement), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val subcategory = data.categoryPath(movement.subcategory).drop(1).joinToString(" › ") { it.name }.ifBlank { null }
-            val accountLine = source.name + (destination?.let { " → ${it.name}" } ?: "")
+            val accountLine = source.name + (destinationName?.let { " → $it" } ?: "")
             Text(listOfNotNull(subcategory, accountLine).joinToString(" · "),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             if (movement.note.isNotBlank()) Text(movement.note, style = MaterialTheme.typography.bodySmall)
@@ -366,6 +367,8 @@ fun MovementEditor(
         mutableStateOf(original?.accountId ?: initialAccountId ?: accounts.firstOrNull { !it.archived }?.id)
     }
     var destinationId by rememberSaveable(original?.id) { mutableStateOf(original?.destinationId) }
+    var external by rememberSaveable(original?.id) { mutableStateOf(original?.isExternalTransfer == true) }
+    var recipient by rememberSaveable(original?.id) { mutableStateOf(original?.externalRecipient.orEmpty()) }
     var category by rememberSaveable(original?.id) { mutableStateOf(original?.category) }
     var subcategory by rememberSaveable(original?.id) { mutableStateOf(original?.subcategory) }
     var amount by rememberSaveable(original?.id) { mutableStateOf(original?.amountMinor?.takeIf { it > 0 }?.let(::amountInput).orEmpty()) }
@@ -382,7 +385,7 @@ fun MovementEditor(
     }
     val source = sourceOptions.find { it.id == sourceId }
     val destinations = accounts.filter { it.id != sourceId && (!it.archived || original?.id != 0L && it.id == original?.destinationId) }
-    val destination = destinations.find { it.id == destinationId }
+    val destination = if (external) null else destinations.find { it.id == destinationId }
     val isTransfer = type == MovementType.TRANSFER
     val crossCurrency = destination != null && source != null && source.currency != destination.currency
     val minor = parseMinor(amount)?.takeIf { it > 0L }
@@ -397,7 +400,7 @@ fun MovementEditor(
     }
     val interval = intervalText.toIntOrNull()?.takeIf { it in 1..MAX_REPEAT_INTERVAL }
     val variable = repeat && onSaveRepeating != null && variableSelected
-    val firstAllowed = if (scheduleOnly) maxOf(today() + 1, day + 1)
+    val firstAllowed = if (scheduleOnly) today()
         else initialRepeat?.firstDay ?: (day + if (variable) 0 else 1)
     val monthEnd = initialRepeat?.monthEnd?.takeIf {
         !scheduleOnly && frequency == RepeatFrequency.MONTHLY && firstDay == initialRepeat?.firstDay
@@ -413,7 +416,7 @@ fun MovementEditor(
     val repeatValid = !repeat || (interval != null && (remaining?.let { it > 0 } ?: true) && validEnd &&
         (firstDay?.let { it >= firstAllowed } ?: !scheduleOnly))
     val valid = source != null && (minor != null || variable) && repeatValid &&
-        if (isTransfer) destination != null && (variable || destinationMinor != null)
+        if (isTransfer) external || destination != null && (variable || destinationMinor != null)
         else root != null && subcategories.validSelection
     var choosingDate by rememberSaveable { mutableStateOf(false) }
     var choosingTime by rememberSaveable { mutableStateOf(false) }
@@ -422,7 +425,8 @@ fun MovementEditor(
         val movement = Movement(
             id = original?.id ?: 0L, type = type, accountId = requireNotNull(source).id,
             amountMinor = if (variable) 0 else requireNotNull(minor), destinationId = if (isTransfer) destination?.id else null,
-            receivedMinor = if (isTransfer && !variable) destinationMinor else null,
+            receivedMinor = if (isTransfer && !external && !variable) destinationMinor else null,
+            externalRecipient = recipient.trim().takeIf { isTransfer && external && it.isNotEmpty() },
             category = if (isTransfer) null else category,
             subcategory = if (isTransfer) null else subcategory,
             minuteOfDay = minute, note = note, day = day
@@ -479,7 +483,8 @@ fun MovementEditor(
                     }) {
                         Text(LocalDate.ofEpochDay(day).format(shortDate(text.locale)))
                     }
-                    val clock = minute?.let { LocalTime.of(it / 60, it % 60) }
+                    val selectedMinute = minute ?: DEFAULT_RECURRENCE_MINUTE.takeIf { repeat }
+                    val clock = selectedMinute?.let { LocalTime.of(it / 60, it % 60) }
                     OutlinedButton(onClick = { choosingTime = true }) {
                         Text(clock?.format(timeFormat(text.locale)) ?: text(Strings.string.copy_anadir_hora))
                     }
@@ -490,8 +495,17 @@ fun MovementEditor(
                     if (destinationId == it) destinationId = null
                 }
                 if (isTransfer) {
-                    AccountChoices(text(Strings.string.copy_destino), destinations, destinationId, data) { destinationId = it }
-                    if (destinations.isEmpty()) Text(text(Strings.string.copy_crea_otra_cuenta_activa_para_transferir))
+                    AccountChoices(text(Strings.string.copy_destino), destinations, destination?.id, data,
+                        externalSelected = external,
+                        onSelectExternal = { external = true; destinationId = null },
+                    ) {
+                        destinationId = it
+                        external = false
+                    }
+                    if (external) OutlinedTextField(
+                        recipient, { recipient = it.take(MAX_EXTERNAL_RECIPIENT_LENGTH) },
+                        Modifier.fillMaxWidth(), label = { Text(text(Strings.string.transfer_external_recipient)) }, singleLine = true,
+                    )
                     if (crossCurrency && !variable) MoneyField(text(Strings.string.received_amount_currency, destination?.currency?.name.orEmpty()), received, { received = it })
                 } else {
                     Text(text(Strings.string.copy_categoria), style = MaterialTheme.typography.labelLarge)
@@ -591,7 +605,7 @@ fun MovementEditor(
         choosingDate = false
     }
     if (choosingTime) {
-        val initial = minute ?: LocalTime.now().let { it.hour * 60 + it.minute }
+        val initial = minute ?: DEFAULT_RECURRENCE_MINUTE.takeIf { repeat } ?: LocalTime.now().let { it.hour * 60 + it.minute }
         MovementTimeDialog(initial, { choosingTime = false }) {
             minute = it
             choosingTime = false
@@ -630,9 +644,16 @@ private fun MovementEditorPresentation(fullScreen: Boolean, content: @Composable
 }
 
 @Composable
-private fun AccountChoices(label: String, accounts: List<Account>, selected: Long?, data: FinanceSnapshot, onSelect: (Long) -> Unit) {
+private fun AccountChoices(
+    label: String, accounts: List<Account>, selected: Long?, data: FinanceSnapshot,
+    externalSelected: Boolean = false, onSelectExternal: (() -> Unit)? = null, onSelect: (Long) -> Unit,
+) {
     Text(label, style = MaterialTheme.typography.labelLarge)
+    val text = uiStrings()
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (onSelectExternal != null) item {
+            FilterChip(externalSelected, onSelectExternal, { Text(text(Strings.string.transfer_external_destination)) })
+        }
         items(accounts, key = Account::id) { account ->
             FilterChip(selected == account.id, { onSelect(account.id) },
                 leadingIcon = { FinanceIcon(account.icon ?: account.type.defaultIcon, account.iconColor, size = 22.dp) },

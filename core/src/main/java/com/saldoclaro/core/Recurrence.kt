@@ -7,6 +7,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
@@ -102,6 +105,14 @@ private fun LocalDate.onWeekday(): LocalDate =
     if (dayOfWeek.value <= 5) this else plusDays(8L - dayOfWeek.value)
 
 const val MAX_REPEAT_INTERVAL = 999
+const val DEFAULT_RECURRENCE_MINUTE = 9 * 60
+
+fun recurrenceTime(day: Long, minuteOfDay: Int?, zone: ZoneId): ZonedDateTime =
+    LocalDate.ofEpochDay(day).atTime(LocalTime.ofSecondOfDay((minuteOfDay ?: DEFAULT_RECURRENCE_MINUTE) * 60L))
+        .atZone(zone)
+
+internal fun Movement.isDueAt(now: ZonedDateTime): Boolean =
+    !recurrenceTime(day, minuteOfDay, now.zone).isAfter(now)
 
 @Entity(tableName = "recurring_rules")
 data class RecurringRule(
@@ -213,8 +224,11 @@ internal class RoomRecurrences(
     val state = combine(dao.watchRules(), dao.watchPending(), ::RecurringState)
 
     // Called inside the transaction that creates the rule and, for fixed amounts, its first movement.
-    suspend fun create(movement: Movement, settings: RepeatSettings): SeriesOccurrence {
-        val earliest = movement.day + if (settings.variableAmount) 0 else 1
+    suspend fun create(
+        movement: Movement,
+        settings: RepeatSettings,
+        earliest: Long = movement.day + if (settings.variableAmount) 0 else 1,
+    ): SeriesOccurrence {
         val firstDay = settings.firstDay
         require(firstDay == null || firstDay >= earliest) { "La primera repetición debe ser posterior al movimiento." }
         require(settings.remaining == null || settings.remaining > 0)
@@ -245,19 +259,19 @@ internal class RoomRecurrences(
 
     private suspend fun validateTemplate(template: Movement, variable: Boolean): Movement {
         if (!variable) return validate(template)
-        val receivedForValidation = if (template.type == MovementType.TRANSFER) 1L else null
+        val receivedForValidation = if (template.type == MovementType.TRANSFER && !template.isExternalTransfer) 1L else null
         // Validate the accounts and category without storing a monetary amount.
         return validate(template.copy(amountMinor = 1, receivedMinor = receivedForValidation))
             .copy(amountMinor = 0, receivedMinor = null)
     }
 
-    suspend fun processDue(today: Long) = database.withTransaction {
-        dao.due(today).forEach { rule ->
+    suspend fun processDue(now: ZonedDateTime) = database.withTransaction {
+        dao.due(now.toLocalDate().toEpochDay()).forEach { rule ->
+            var occurrence = rule.resumeDay?.let { rule.resumed(it) } ?: rule
             val automatic = if (rule.mode == RecurrenceMode.AUTOMATIC && !rule.variableAmount) {
                 try { validate(rule.template) } catch (_: IllegalArgumentException) { null }
             } else null
-            var occurrence = rule.resumeDay?.let { rule.resumed(it) } ?: rule
-            while (occurrence.template.day <= today && !occurrence.finished) {
+            while (!occurrence.finished && occurrence.template.isDueAt(now)) {
                 val scheduledDay = occurrence.template.day
                 if (automatic != null) {
                     finance.insert(automatic.copy(day = scheduledDay, occurrence = SeriesOccurrence(rule.id, scheduledDay)))
@@ -266,7 +280,7 @@ internal class RoomRecurrences(
                 }
                 occurrence = occurrence.advance()
             }
-            dao.update(occurrence)
+            if (occurrence != rule) dao.update(occurrence)
         }
     }
 
