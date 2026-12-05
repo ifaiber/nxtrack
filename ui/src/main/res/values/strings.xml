@@ -322,9 +322,7 @@
     <string name="repeat_channel">Movimientos pendientes</string>
     <string name="repeat_notification_body">Revisa en Saldo Claro los movimientos que esperan confirmación.</string>
     <string name="repeat_review_all">Ver todos los recurrentes</string>
-    <string name="series_edit">Editar movimiento recurrente</string>
     <string name="series_delete">Eliminar movimiento recurrente</string>
-    <string name="series_edit_details">Si eliges los futuros, los cambios se aplican desde esta ocurrencia según su fecha programada. Las demás fechas se conservan.</string>
     <string name="series_delete_details">Si eliges los futuros, también se eliminan los movimientos y pendientes posteriores de la misma regla y se detiene la programación.</string>
     <string name="series_single">Solo este movimiento</string>
     <string name="series_future">Este y los futuros</string>

@@ -446,8 +446,8 @@ private fun FinanceApp(
                 MovementsScreen(
                     data, preferences.monthCycle, preferences.movementView, preferences.currency,
                     selectedMovementDay, { selectedMovementDay = it },
-                    onSave = { movement, scope, close ->
-                        saveMovement(onSuccess = close) { repository.editMovement(movement, scope) }
+                    onSave = { movement, close ->
+                        saveMovement(onSuccess = close) { repository.editMovement(movement, SeriesScope.SINGLE) }
                     },
                     onDelete = { movement, scope, close ->
                         saveMovement(onSuccess = close) { repository.deleteMovement(movement, scope) }

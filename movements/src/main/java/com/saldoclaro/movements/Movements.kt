@@ -50,7 +50,7 @@ fun MovementsScreen(
     preferredCurrency: CurrencyCode,
     selectedDay: Long?,
     onSelectDay: (Long?) -> Unit,
-    onSave: (Movement, SeriesScope, () -> Unit) -> Unit,
+    onSave: (Movement, () -> Unit) -> Unit,
     onDelete: (Movement, SeriesScope, () -> Unit) -> Unit,
     pendingCount: Int,
     onRecurrences: () -> Unit,
@@ -70,7 +70,6 @@ fun MovementsScreen(
     var choosingCategory by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var deletingId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var editScope by rememberSaveable { mutableStateOf<SeriesScope?>(null) }
     val anchor = LocalDate.ofEpochDay(periodDay)
     val custom = customStart?.let { start ->
         customEnd?.let { end -> DateWindow(LocalDate.ofEpochDay(start), LocalDate.ofEpochDay(end + 1)) }
@@ -209,23 +208,15 @@ fun MovementsScreen(
         choosingCategory = false
     }
     data.movements.find { it.id == editingId }?.let { movement ->
-        val close = {
-            editingId = null
-            editScope = null
-        }
-        val scope = editScope ?: SeriesScope.SINGLE.takeIf { movement.occurrence == null }
-        if (scope == null) {
-            SeriesScopeDialog(deleting = false, saving = false, onClose = close) { editScope = it }
-        } else {
-            MovementEditor(data, movement, onClose = close, saving = saving) {
-                onSave(it, scope, close)
-            }
+        val close = { editingId = null }
+        MovementEditor(data, movement, onClose = close, saving = saving) {
+            onSave(it, close)
         }
     }
     data.movements.find { it.id == deletingId }?.let { movement ->
         val close = { deletingId = null }
         if (movement.occurrence != null) {
-            SeriesScopeDialog(deleting = true, saving = saving, onClose = close) { onDelete(movement, it, close) }
+            DeleteSeriesScopeDialog(saving = saving, onClose = close) { onDelete(movement, it, close) }
         } else {
             DeleteDialog(text(Strings.string.copy_eliminar_este_movimiento), { if (!saving) close() }) {
                 onDelete(movement, SeriesScope.SINGLE, close)
@@ -235,16 +226,16 @@ fun MovementsScreen(
 }
 
 @Composable
-private fun SeriesScopeDialog(
-    deleting: Boolean, saving: Boolean, onClose: () -> Unit, onSelect: (SeriesScope) -> Unit
+private fun DeleteSeriesScopeDialog(
+    saving: Boolean, onClose: () -> Unit, onSelect: (SeriesScope) -> Unit
 ) {
     val text = uiStrings()
     AlertDialog(
         onDismissRequest = { if (!saving) onClose() },
-        title = { Text(text(if (deleting) Strings.string.series_delete else Strings.string.series_edit)) },
+        title = { Text(text(Strings.string.series_delete)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text(if (deleting) Strings.string.series_delete_details else Strings.string.series_edit_details))
+                Text(text(Strings.string.series_delete_details))
                 OutlinedButton(
                     onClick = { onSelect(SeriesScope.SINGLE) },
                     enabled = !saving,

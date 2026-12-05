@@ -322,9 +322,7 @@
     <string name="repeat_channel">Pending transactions</string>
     <string name="repeat_notification_body">Review the transactions awaiting confirmation in Saldo Claro.</string>
     <string name="repeat_review_all">See all recurring transactions</string>
-    <string name="series_edit">Edit recurring transaction</string>
     <string name="series_delete">Delete recurring transaction</string>
-    <string name="series_edit_details">If you include future transactions, changes apply from this occurrence based on its scheduled date. Other dates stay the same.</string>
     <string name="series_delete_details">If you include future transactions, later transactions and pending items from this rule are also deleted and the schedule stops.</string>
     <string name="series_single">Only this transaction</string>
     <string name="series_future">This and future transactions</string>
