@@ -6,9 +6,7 @@ import com.saldoclaro.ui.uiStrings
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -296,29 +294,6 @@ private fun MovementRow(data: FinanceSnapshot, movement: Movement, onEdit: () ->
     }
 }
 
-@Composable
-private fun CategoryChoices(
-    options: List<Category>,
-    selectedId: String?,
-    onSelect: (String) -> Unit,
-) {
-    val firstVisible = (options.indexOfFirst { it.id == selectedId } - 1).coerceAtLeast(0)
-    LazyRow(
-        state = rememberLazyListState(initialFirstVisibleItemIndex = firstVisible),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(options, key = Category::id) { option ->
-            FilterChip(
-                selected = selectedId == option.id,
-                onClick = { onSelect(option.id) },
-                label = { Text(option.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                leadingIcon = { FinanceIcon(option.icon, option.iconColor, size = 22.dp) },
-                modifier = Modifier.widthIn(max = 260.dp),
-            )
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MovementEditor(
@@ -336,7 +311,7 @@ fun MovementEditor(
 ) {
     val text = uiStrings()
     val focus = LocalFocusManager.current
-    var repeat by rememberSaveable { mutableStateOf(initialRepeat != null) }
+    val repeat = initialRepeat != null
     var mode by rememberSaveable { mutableStateOf(initialRepeat?.mode ?: RecurrenceMode.MANUAL) }
     var variableSelected by rememberSaveable { mutableStateOf(initialRepeat?.variableAmount == true) }
     val previousFrequency = initialRepeat?.frequency ?: RepeatFrequency.MONTHLY
@@ -425,7 +400,7 @@ fun MovementEditor(
         if (repeat && onSaveRepeating != null) onSaveRepeating(movement, settings) else onSave(movement)
     }
 
-    val fullScreen = initialRepeat != null
+    val fullScreen = repeat
     MovementEditorPresentation(fullScreen) {
         val size = if (fullScreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
         Column(size.dismissKeyboardOnBackgroundTap()) {
@@ -435,16 +410,30 @@ fun MovementEditor(
                     .padding(horizontal = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(MovementType.EXPENSE, MovementType.INCOME, MovementType.TRANSFER).forEach { option ->
-                        FilterChip(selected = type == option, onClick = {
-                            if (type != option) {
-                                type = option
-                                category = null
-                                subcategory = null
-                            }
-                        }, label = { Text(text.label(option)) })
+                MovementTypeSelector(type) { option ->
+                    if (type != option) {
+                        type = option
+                        category = null
+                        subcategory = null
                     }
+                }
+                EditorDateTime(
+                    day = day.takeUnless { repeat },
+                    minute = minute ?: DEFAULT_RECURRENCE_MINUTE.takeIf { repeat },
+                    onChooseDate = {
+                        focus.clearFocus()
+                        choosingDate = true
+                    },
+                    onChooseTime = {
+                        focus.clearFocus()
+                        choosingTime = true
+                    },
+                    onStepDay = { day += it },
+                )
+                AccountChoices(if (isTransfer) text(Strings.string.copy_origen) else text(Strings.string.copy_cuenta),
+                    sourceOptions, sourceId, data) {
+                    sourceId = it
+                    if (destinationId == it) destinationId = null
                 }
                 if (onSaveRepeating != null && repeat) {
                     RepeatSwitch(text(Strings.string.repeat_variable_amount), variable, onChange = { variableSelected = it })
@@ -467,24 +456,6 @@ fun MovementEditor(
                     }
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (initialRepeat == null) OutlinedButton(onClick = {
-                        focus.clearFocus()
-                        choosingDate = true
-                    }) {
-                        Text(LocalDate.ofEpochDay(day).format(shortDate(text.locale)))
-                    }
-                    val selectedMinute = minute ?: DEFAULT_RECURRENCE_MINUTE.takeIf { repeat }
-                    val clock = selectedMinute?.let { LocalTime.of(it / 60, it % 60) }
-                    OutlinedButton(onClick = { choosingTime = true }) {
-                        Text(clock?.format(timeFormat(text.locale)) ?: text(Strings.string.copy_anadir_hora))
-                    }
-                }
-
-                AccountChoices(if (isTransfer) text(Strings.string.copy_origen) else text(Strings.string.copy_cuenta), sourceOptions, sourceId, data) {
-                    sourceId = it
-                    if (destinationId == it) destinationId = null
-                }
                 if (isTransfer) {
                     AccountChoices(text(Strings.string.copy_destino), destinations, destination?.id, data,
                         externalSelected = external,
@@ -519,58 +490,47 @@ fun MovementEditor(
                     }
                 }
                 OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text(text(Strings.string.copy_nota_opcional)) }, maxLines = 2)
-                if (onSaveRepeating != null) {
-                    if (initialRepeat == null) Row(
-                        Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically
+                if (repeat && onSaveRepeating != null) {
+                    HorizontalDivider()
+                    SelectField(
+                        text(if (scheduleOnly) Strings.string.repeat_first_date else Strings.string.repeat_next_date),
+                        recurrenceDate(previewDay, text.locale),
                     ) {
-                        Text(text(Strings.string.repeat_movement), modifier = Modifier.weight(1f))
-                        Switch(checked = repeat, onCheckedChange = { repeat = it })
+                        focus.clearFocus()
+                        choosingFirstDay = true
                     }
-                    if (repeat) {
-                        HorizontalDivider()
-                        SelectField(
-                            text(if (initialRepeat == null || scheduleOnly) Strings.string.repeat_first_date else Strings.string.repeat_next_date),
-                            recurrenceDate(previewDay, text.locale),
-                        ) {
-                            focus.clearFocus()
-                            choosingFirstDay = true
-                        }
-                        if (initialRepeat == null && firstDay != null) {
-                            TextButton(onClick = { firstDay = null }) { Text(text(Strings.string.repeat_default_date)) }
-                        }
-                        if (firstDay?.let { it < firstAllowed } == true) {
-                            Text(text(Strings.string.repeat_first_date_error), color = MaterialTheme.colorScheme.error)
-                        }
-                        Text(text(Strings.string.repeat_interval), style = MaterialTheme.typography.titleSmall)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(intervalText, { intervalText = it.filter { digit -> digit in '0'..'9' }.take(3) },
-                                modifier = Modifier.width(92.dp), singleLine = true, isError = interval == null,
-                                label = { Text(text(Strings.string.repeat_interval_count)) },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                            Box(Modifier.weight(1f)) {
-                                Picker(text(Strings.string.copy_unidad), repeatUnits, frequency, { text(repeatUnitLabel(it)) }) {
-                                    frequency = it
-                                }
+                    if (firstDay?.let { it < firstAllowed } == true) {
+                        Text(text(Strings.string.repeat_first_date_error), color = MaterialTheme.colorScheme.error)
+                    }
+                    Text(text(Strings.string.repeat_interval), style = MaterialTheme.typography.titleSmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(intervalText, { intervalText = it.filter { digit -> digit in '0'..'9' }.take(3) },
+                            modifier = Modifier.width(92.dp), singleLine = true, isError = interval == null,
+                            label = { Text(text(Strings.string.repeat_interval_count)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                        Box(Modifier.weight(1f)) {
+                            Picker(text(Strings.string.copy_unidad), repeatUnits, frequency, { text(repeatUnitLabel(it)) }) {
+                                frequency = it
                             }
                         }
-                        if (frequency == RepeatFrequency.BUSINESS_DAYS) {
-                            Text(text(Strings.string.repeat_business_days_hint), style = MaterialTheme.typography.bodySmall)
-                        }
-                        if (monthEnd != MonthEnd.FIXED_DAY) {
-                            Text(text(Strings.string.repeat_existing_month_rule, text.label(monthEnd)),
-                                style = MaterialTheme.typography.bodySmall)
-                        }
-                        val endLabel = endDay?.let { recurrenceDate(it, text.locale) }
-                            ?: remaining?.let { text(Strings.string.repeat_after_value, it) }
-                            ?: text(Strings.string.repeat_never)
-                        SelectField(text(Strings.string.repeat_ends), endLabel) {
-                            focus.clearFocus()
-                            choosingEnd = true
-                        }
-                        if (!validEnd) Text(text(Strings.string.repeat_end_before_start), color = MaterialTheme.colorScheme.error)
-                        RepeatSwitch(text(Strings.string.repeat_automatic_toggle), !variable && mode == RecurrenceMode.AUTOMATIC,
-                            enabled = !variable) { mode = if (it) RecurrenceMode.AUTOMATIC else RecurrenceMode.MANUAL }
                     }
+                    if (frequency == RepeatFrequency.BUSINESS_DAYS) {
+                        Text(text(Strings.string.repeat_business_days_hint), style = MaterialTheme.typography.bodySmall)
+                    }
+                    if (monthEnd != MonthEnd.FIXED_DAY) {
+                        Text(text(Strings.string.repeat_existing_month_rule, text.label(monthEnd)),
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                    val endLabel = endDay?.let { recurrenceDate(it, text.locale) }
+                        ?: remaining?.let { text(Strings.string.repeat_after_value, it) }
+                        ?: text(Strings.string.repeat_never)
+                    SelectField(text(Strings.string.repeat_ends), endLabel) {
+                        focus.clearFocus()
+                        choosingEnd = true
+                    }
+                    if (!validEnd) Text(text(Strings.string.repeat_end_before_start), color = MaterialTheme.colorScheme.error)
+                    RepeatSwitch(text(Strings.string.repeat_automatic_toggle), !variable && mode == RecurrenceMode.AUTOMATIC,
+                        enabled = !variable) { mode = if (it) RecurrenceMode.AUTOMATIC else RecurrenceMode.MANUAL }
                 }
                 Spacer(Modifier.height(12.dp))
             }
@@ -583,7 +543,7 @@ fun MovementEditor(
     }
     if (choosingFirstDay) {
         DateSelectDialog(previewDay, { choosingFirstDay = false },
-            title = text(if (initialRepeat == null || scheduleOnly) Strings.string.repeat_first_date else Strings.string.repeat_next_date),
+            title = text(if (scheduleOnly) Strings.string.repeat_first_date else Strings.string.repeat_next_date),
             earliestDay = firstAllowed,
             applyLabel = text(Strings.string.copy_aplicar)
         ) {
@@ -632,30 +592,6 @@ private fun MovementEditorPresentation(fullScreen: Boolean, content: @Composable
             contentWindowInsets = { WindowInsets.safeDrawing },
             properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
         ) { content() }
-    }
-}
-
-@Composable
-private fun AccountChoices(
-    label: String, accounts: List<Account>, selected: Long?, data: FinanceSnapshot,
-    externalSelected: Boolean = false, onSelectExternal: (() -> Unit)? = null, onSelect: (Long) -> Unit,
-) {
-    Text(label, style = MaterialTheme.typography.labelLarge)
-    val text = uiStrings()
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (onSelectExternal != null) item {
-            FilterChip(externalSelected, onSelectExternal, { Text(text(Strings.string.transfer_external_destination)) })
-        }
-        items(accounts, key = Account::id) { account ->
-            FilterChip(selected == account.id, { onSelect(account.id) },
-                leadingIcon = { FinanceIcon(account.icon ?: account.type.defaultIcon, account.iconColor, size = 22.dp) },
-                label = {
-                Column(Modifier.padding(vertical = 6.dp)) {
-                    Text(account.name, maxLines = 1)
-                    Text(money(data.balance(account), account.currency), style = MaterialTheme.typography.labelSmall)
-                }
-            })
-        }
     }
 }
 

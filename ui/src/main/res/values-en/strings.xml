@@ -297,7 +297,6 @@
     <string name="petrol">Petrol green</string>
     <string name="primary_color">Primary color</string>
     <string name="retry">Try again</string>
-    <string name="repeat_movement">Repeat transaction</string>
     <string name="repeat_frequency">Frequency</string>
     <string name="repeat_daily">Daily</string>
     <string name="repeat_weekly">Weekly</string>
@@ -306,7 +305,6 @@
     <string name="repeat_yearly">Yearly</string>
     <string name="repeat_first_date">First repeat</string>
     <string name="repeat_next_date">Next repeat</string>
-    <string name="repeat_default_date">Use suggested date</string>
     <string name="repeat_first_date_error">Pick a date after the original transaction. When editing, keep the next date or move it later.</string>
     <string name="repeat_remaining">Occurrences remaining</string>
     <string name="repeat_remaining_hint">Leave blank to repeat indefinitely. Skipped occurrences count.</string>
@@ -404,7 +402,9 @@
     <string name="repeat_occurrence_count">Occurrences</string>
     <string name="repeat_business_days_hint">Monday through Friday, including holidays that fall on weekdays.</string>
     <string name="repeat_existing_month_rule">Current rule: %1$s. If you change the date, it will repeat on the day you choose.</string>
-    <string name="transfer_external_destination">External destination</string>
+    <string name="transfer_external_destination">External</string>
     <string name="transfer_external_recipient">Recipient name (optional)</string>
     <string name="budget_not_available">This budget is no longer available.</string>
+    <string name="movement_previous_day">Previous day</string>
+    <string name="movement_next_day">Next day</string>
 </resources>

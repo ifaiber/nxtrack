@@ -297,7 +297,6 @@
     <string name="petrol">Verde petróleo</string>
     <string name="primary_color">Color principal</string>
     <string name="retry">Reintentar</string>
-    <string name="repeat_movement">Repetir movimiento</string>
     <string name="repeat_frequency">Frecuencia</string>
     <string name="repeat_daily">Diaria</string>
     <string name="repeat_weekly">Semanal</string>
@@ -306,7 +305,6 @@
     <string name="repeat_yearly">Anual</string>
     <string name="repeat_first_date">Primera repetición</string>
     <string name="repeat_next_date">Próxima repetición</string>
-    <string name="repeat_default_date">Usar fecha sugerida</string>
     <string name="repeat_first_date_error">Elige una fecha posterior al movimiento original. Al editar, puedes conservar o aplazar la próxima fecha.</string>
     <string name="repeat_remaining">Ocurrencias restantes</string>
     <string name="repeat_remaining_hint">Déjalo vacío para repetir indefinidamente. Las omisiones cuentan.</string>
@@ -404,7 +402,9 @@
     <string name="repeat_occurrence_count">Repeticiones</string>
     <string name="repeat_business_days_hint">De lunes a viernes. Incluye los festivos que caigan entre semana.</string>
     <string name="repeat_existing_month_rule">Regla actual: %1$s. Si cambias la fecha, se repetirá en el día que elijas.</string>
-    <string name="transfer_external_destination">Destino externo</string>
+    <string name="transfer_external_destination">Externo</string>
     <string name="transfer_external_recipient">Nombre del destinatario (opcional)</string>
     <string name="budget_not_available">Este presupuesto ya no está disponible.</string>
+    <string name="movement_previous_day">Día anterior</string>
+    <string name="movement_next_day">Día siguiente</string>
 </resources>

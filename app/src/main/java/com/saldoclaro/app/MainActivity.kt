@@ -676,9 +676,6 @@ private fun FinanceApp(
         }
     }
     if (addingMovement) MovementEditor(data, onClose = { addingMovement = false }, initialDay = newMovementDay,
-        onSaveRepeating = { movement, settings ->
-            saveMovement(onSuccess = { addingMovement = false }) { repository.saveMovement(movement, settings) }
-        },
         saving = savingMovement
     ) { movement ->
         saveMovement(onSuccess = { addingMovement = false }) { repository.saveMovement(movement) }

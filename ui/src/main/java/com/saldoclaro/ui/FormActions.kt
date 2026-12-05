@@ -47,20 +47,24 @@ fun AddAction(label: String, enabled: Boolean = true, onClick: () -> Unit) {
 
 @Composable
 fun RecurringAction(label: String, pendingCount: Int, onClick: () -> Unit) {
-    val color = LocalContentColor.current
     IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
         BadgedBox(badge = {
             if (pendingCount > 0) Badge { Text(if (pendingCount > 99) "99+" else pendingCount.toString()) }
         }) {
-            Canvas(Modifier.size(24.dp)) {
-                val stroke = 2.dp.toPx()
-                val center = this.center
-                val radius = size.minDimension / 2 - stroke
-                drawCircle(color, radius, style = Stroke(stroke))
-                drawLine(color, center, center.copy(y = center.y - radius * 0.55f), stroke, StrokeCap.Round)
-                drawLine(color, center, Offset(center.x + radius * 0.45f, center.y + radius * 0.22f), stroke, StrokeCap.Round)
-            }
+            ClockGlyph(Modifier.size(24.dp))
         }
+    }
+}
+
+@Composable
+fun ClockGlyph(modifier: Modifier) {
+    val color = LocalContentColor.current
+    Canvas(modifier) {
+        val stroke = 2.dp.toPx()
+        val radius = size.minDimension / 2 - stroke
+        drawCircle(color, radius, style = Stroke(stroke))
+        drawLine(color, center, center.copy(y = center.y - radius * 0.55f), stroke, StrokeCap.Round)
+        drawLine(color, center, Offset(center.x + radius * 0.45f, center.y + radius * 0.22f), stroke, StrokeCap.Round)
     }
 }
 
