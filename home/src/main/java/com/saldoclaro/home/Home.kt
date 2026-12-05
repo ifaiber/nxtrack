@@ -19,7 +19,7 @@ import java.time.LocalDate
 @Composable
 fun HomeScreen(
     data: FinanceSnapshot, mainCurrency: CurrencyCode, layout: HomeLayout, cycle: MonthCycle, recurrence: RecurringState?,
-    liquidity: LiquidityProjection?, smartFeatures: Set<SmartFeature>, onAccounts: () -> Unit, onBudgets: () -> Unit, onBudget: (Long) -> Unit,
+    liquidity: LiquidityProjection?, smartFeatures: Set<SmartFeature>, onAccounts: () -> Unit, onAccount: (Long) -> Unit, onBudgets: () -> Unit, onBudget: (Long) -> Unit,
     onReports: () -> Unit,
     onEditSections: () -> Unit, pendingContent: @Composable () -> Unit, actions: @Composable () -> Unit,
 ) {
@@ -63,8 +63,8 @@ fun HomeScreen(
                             PanelLink(text(Strings.string.copy_cuentas), text(if (active.isEmpty()) Strings.string.copy_crear_una_cuenta else Strings.string.copy_administrar_cuentas), onAccounts)
                             if (active.isEmpty()) Text(text(Strings.string.copy_agrega_una_cuenta_para_registrar_tus_movimientos))
                             active.take(4).forEach { account ->
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onAccount(account.id) },
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     FinanceIcon(account.icon ?: account.type.defaultIcon, account.iconColor, size = 30.dp)
                                     Column(Modifier.weight(1f)) {

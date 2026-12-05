@@ -1,0 +1,8 @@
+<resources>
+    <string name="account_overview_all">All</string>
+    <string name="account_overview_close">Close account details</string>
+    <string name="account_overview_change">Change · %1$s</string>
+    <string name="account_overview_hide_movements">Hide transactions</string>
+    <string name="account_overview_no_movements">There are no transactions in this period.</string>
+    <string name="account_overview_chart">Balance history</string>
+</resources>

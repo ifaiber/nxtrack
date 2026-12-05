@@ -44,6 +44,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.saldoclaro.accounts.AccountsScreen
+import com.saldoclaro.accounts.AccountEditor
+import com.saldoclaro.accounts.AccountOverview
 import com.saldoclaro.app.assistant.AssistantConnection
 import com.saldoclaro.app.assistant.AssistantCredentials
 import com.saldoclaro.app.assistant.AssistantImageScreen
@@ -254,6 +256,7 @@ private fun FinanceApp(
     var addingMovement by rememberSaveable { mutableStateOf(false) }
     var addingRecurrence by rememberSaveable { mutableStateOf(false) }
     var selectedMovementDay by rememberSaveable(preferences.movementView) { mutableStateOf<Long?>(null) }
+    var newMovementAccountId by rememberSaveable { mutableStateOf<Long?>(null) }
     var newMovementDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var savingMovement by remember { mutableStateOf(false) }
     val messages = remember { SnackbarHostState() }
@@ -300,13 +303,14 @@ private fun FinanceApp(
         change(onSuccess, onFinished = { savingMovement = false }, operation = operation)
     }
 
-    fun addMovement(recurring: Boolean = false, day: Long? = null) {
+    fun addMovement(recurring: Boolean = false, day: Long? = null, accountId: Long? = null) {
         if (data.accounts.none { !it.archived }) {
             openPage(Destination.ACCOUNTS)
         } else if (recurring) {
             addingRecurrence = true
         } else {
             newMovementDay = day
+            newMovementAccountId = accountId
             addingMovement = true
         }
     }
@@ -412,10 +416,25 @@ private fun FinanceApp(
     ) { padding ->
         NavHost(nav, startDestination = Destination.HOME.route, modifier = Modifier.padding(padding)) {
             composable(Destination.HOME.route) {
+                var overviewAccountId by rememberSaveable { mutableStateOf<Long?>(null) }
+                var editingAccount by rememberSaveable { mutableStateOf(false) }
+                val overviewAccount = data.accountById[overviewAccountId]
+                if (overviewAccount != null && editingAccount) {
+                    val projection = liquidity?.byAccount?.get(overviewAccount.id)
+                    AccountEditor(
+                        overviewAccount, projection?.currentMinor ?: data.balanceAt(overviewAccount, calendarDay.toEpochDay()),
+                        preferences.currency, liquidity?.closingDay, projection,
+                        enableLiquidityAlerts.takeIf { preferences.notifications.liquidityAlerts },
+                        onClose = { editingAccount = false }, onSave = repository::saveAccount,
+                        suggestAppearance = if (geminiCredentials.configured()) iconProvider::suggestAppearance else null,
+                    )
+                    return@composable
+                }
                 HomeScreen(
                     data, preferences.currency, preferences.homeLayout, preferences.monthCycle, loadedRecurrence, liquidity,
                     preferences.smartFeatures,
                     { openPage(Destination.ACCOUNTS) },
+                    { overviewAccountId = it },
                     { openPage(Destination.BUDGETS) },
                     { budgetId -> nav.navigate("budgets/$budgetId") { launchSingleTop = true } },
                     { goToTab(Destination.REPORTS) },
@@ -435,6 +454,16 @@ private fun FinanceApp(
                             Icon(Icons.Default.Settings, contentDescription = text(Strings.string.copy_opciones))
                         }
                     }
+                }
+                if (overviewAccount != null) {
+                    AccountOverview(data, overviewAccount, preferences.monthCycle, calendarDay,
+                        onClose = { overviewAccountId = null },
+                        onEdit = { editingAccount = true },
+                        onAddMovement = {
+                            overviewAccountId = null
+                            addMovement(accountId = overviewAccount.id)
+                        },
+                    )
                 }
             }
             composable(Destination.HOME_SECTIONS.route) {
@@ -495,7 +524,7 @@ private fun FinanceApp(
                 var movementAccountId by rememberSaveable { mutableStateOf<Long?>(null) }
                 var reconciliationDay by rememberSaveable { mutableStateOf<Long?>(null) }
                 AccountsScreen(
-                    data, preferences.currency, liquidity, { nav.popBackStack() },
+                    data, preferences.currency, liquidity, preferences.monthCycle, { nav.popBackStack() },
                     onSave = repository::saveAccount,
                     onEnableLiquidityAlerts = enableLiquidityAlerts.takeIf { preferences.notifications.liquidityAlerts },
                     onArchive = { account, archived -> change { repository.archiveAccount(account, archived) } },
@@ -677,6 +706,7 @@ private fun FinanceApp(
         }
     }
     if (addingMovement) MovementEditor(data, onClose = { addingMovement = false }, initialDay = newMovementDay,
+        initialAccountId = newMovementAccountId,
         templateActions = MovementTemplateActions(
             save = { template, close -> saveMovement(onSuccess = close) { repository.saveMovementTemplate(template) } },
             delete = { id, close -> saveMovement(onSuccess = close) { repository.deleteMovementTemplate(id) } },

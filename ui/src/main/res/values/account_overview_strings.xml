@@ -1,0 +1,8 @@
+<resources>
+    <string name="account_overview_all">Todo</string>
+    <string name="account_overview_close">Cerrar detalle de cuenta</string>
+    <string name="account_overview_change">Variación · %1$s</string>
+    <string name="account_overview_hide_movements">Ocultar movimientos</string>
+    <string name="account_overview_no_movements">No hay movimientos en este período.</string>
+    <string name="account_overview_chart">Evolución del saldo</string>
+</resources>

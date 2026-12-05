@@ -27,6 +27,7 @@ fun AccountsScreen(
     data: FinanceSnapshot,
     mainCurrency: CurrencyCode,
     liquidity: LiquidityProjection?,
+    cycle: MonthCycle,
     onBack: () -> Unit,
     onSave: suspend (Account, Long?) -> Unit,
     onEnableLiquidityAlerts: (() -> Unit)?,
@@ -38,6 +39,7 @@ fun AccountsScreen(
     suggestAppearance: (suspend (String) -> List<IconSuggestion>)? = null,
 ) {
     val text = uiStrings()
+    var overviewId by rememberSaveable { mutableStateOf<Long?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var reconcilingId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -71,7 +73,7 @@ fun AccountsScreen(
             Panel {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Row(
-                        Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button) { editingId = account.id },
+                        Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button) { overviewId = account.id },
                         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
                     ) {
                         FinanceIcon(account.icon ?: account.type.defaultIcon, account.iconColor)
@@ -110,12 +112,19 @@ fun AccountsScreen(
             }
         }
     }
+    data.accountById[overviewId]?.let { account ->
+        AccountOverview(data, account, cycle, LocalDate.now(),
+            onClose = { overviewId = null },
+            onEdit = { editingId = account.id },
+            onAddMovement = { overviewId = null; onAddMovement(account.id, today()) },
+        )
+    }
 }
 
 private enum class AmountField { BALANCE, LIMIT }
 
 @Composable
-private fun AccountEditor(
+fun AccountEditor(
     account: Account?, storedBalance: Long, mainCurrency: CurrencyCode, closingDay: LocalDate?,
     projection: AccountProjection?, onEnableLiquidityAlerts: (() -> Unit)?,
     onClose: () -> Unit, onSave: suspend (Account, Long?) -> Unit,
