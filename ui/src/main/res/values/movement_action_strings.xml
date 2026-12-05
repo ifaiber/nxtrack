@@ -6,4 +6,17 @@
     <string name="report_select_month">Elegir mes</string>
     <string name="report_previous_year">Año anterior</string>
     <string name="report_next_year">Año siguiente</string>
+    <string name="movement_note_title">Nota</string>
+    <string name="movement_note_add">Añadir nota</string>
+    <string name="movement_note_clear">Borrar el texto</string>
+    <string name="movement_note_remove">Quitar nota</string>
+    <string name="movement_key_divide">Dividir</string>
+    <string name="movement_key_multiply">Multiplicar</string>
+    <string name="movement_key_subtract">Restar</string>
+    <string name="movement_key_add">Sumar</string>
+    <string name="movement_key_sign">Cambiar signo</string>
+    <string name="movement_key_decimal">Separador decimal</string>
+    <string name="movement_key_backspace">Borrar último carácter</string>
+    <string name="movement_key_paste">Pegar importe</string>
+    <string name="movement_key_apply">Aplicar importe</string>
 </resources>

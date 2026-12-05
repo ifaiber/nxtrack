@@ -26,8 +26,8 @@ android {
         create("preview") {
             dimension = "distribution"
             applicationId = "com.saldoclaro.app.reductionpreview"
-            versionCode = 62
-            versionName = "0.33.20"
+            versionCode = 63
+            versionName = "0.33.21"
             manifestPlaceholders["appLabel"] = "Saldo Claro (prueba)"
         }
     }

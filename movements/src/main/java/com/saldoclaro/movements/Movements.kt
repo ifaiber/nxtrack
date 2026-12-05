@@ -18,11 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalWindowInfo
-import kotlinx.coroutines.flow.first
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -340,6 +336,8 @@ fun MovementEditor(
     var amount by rememberSaveable(original?.id) { mutableStateOf(original?.amountMinor?.takeIf { it > 0 }?.let(::amountInput).orEmpty()) }
     var received by rememberSaveable(original?.id) { mutableStateOf(original?.receivedMinor?.takeIf { it > 0 }?.let(::amountInput).orEmpty()) }
     var note by rememberSaveable(original?.id) { mutableStateOf(original?.note.orEmpty()) }
+    var editingNote by rememberSaveable { mutableStateOf(false) }
+    var keypadField by rememberSaveable { mutableStateOf(if (!repeat || focusAmount) AmountField.SOURCE else null) }
     var day by rememberSaveable(original?.id) { mutableLongStateOf(original?.day ?: initialDay ?: today()) }
     var minute by rememberSaveable(original?.id) {
         mutableStateOf(if (original == null) LocalTime.now().let { it.hour * 60 + it.minute } else original.minuteOfDay)
@@ -354,8 +352,9 @@ fun MovementEditor(
     val destination = if (external) null else destinations.find { it.id == destinationId }
     val isTransfer = type == MovementType.TRANSFER
     val crossCurrency = destination != null && source != null && source.currency != destination.currency
-    val minor = parseMinor(amount)?.takeIf { it > 0L }
-    val destinationMinor = if (crossCurrency) parseMinor(received)?.takeIf { it > 0L } else minor
+    val minor = remember(amount) { calculateAmount(amount)?.takeIf { it > 0L } }
+    val receivedMinor = remember(received) { calculateAmount(received)?.takeIf { it > 0L } }
+    val destinationMinor = if (crossCurrency) receivedMinor else minor
     val categories = data.categories.filter {
         it.type == type && it.parentId == null && (!it.archived || original?.id != 0L && it.id == original?.category)
     }
@@ -401,139 +400,183 @@ fun MovementEditor(
     }
 
     val fullScreen = repeat
+    val activeField = if (keypadField == AmountField.RECEIVED && !crossCurrency) AmountField.SOURCE else keypadField
+    val useKeypad = activeField != null && !variable && !editingNote &&
+        WindowInsets.ime.getBottom(LocalDensity.current) == 0
+    fun setAmount(value: String) {
+        if (activeField == AmountField.RECEIVED) received = value else amount = value
+    }
+    val keypad: @Composable () -> Unit = {
+        val value = if (activeField == AmountField.RECEIVED) received else amount
+        val result = if (activeField == AmountField.RECEIVED) receivedMinor else minor
+        MovementAmountKeypad(
+            canApply = result != null,
+            onKey = { setAmount(editAmountExpression(value, it)) },
+            onBackspace = { setAmount(value.dropLast(1)) },
+            onPaste = ::setAmount,
+            onApply = {
+                result?.let {
+                    setAmount(amountInput(it))
+                    keypadField = null
+                }
+            },
+        )
+    }
+
     MovementEditorPresentation(fullScreen) {
         val size = if (fullScreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
-        Column(size.dismissKeyboardOnBackgroundTap()) {
-            FormHeader(title, onClose, ::save, enabled = valid, busy = saving, confirmLabel = saveLabel, backLabel = text(Strings.string.copy_cancelar))
-            Column(
-                Modifier.fillMaxWidth().weight(1f, fill = fullScreen).verticalScroll(rememberScrollState())
-                    .padding(horizontal = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                MovementTypeSelector(type) { option ->
-                    if (type != option) {
-                        type = option
-                        category = null
-                        subcategory = null
-                    }
-                }
-                EditorDateTime(
-                    day = day.takeUnless { repeat },
-                    minute = minute ?: DEFAULT_RECURRENCE_MINUTE.takeIf { repeat },
-                    onChooseDate = {
-                        focus.clearFocus()
-                        choosingDate = true
-                    },
-                    onChooseTime = {
-                        focus.clearFocus()
-                        choosingTime = true
-                    },
-                    onStepDay = { day += it },
-                )
-                AccountChoices(if (isTransfer) text(Strings.string.copy_origen) else text(Strings.string.copy_cuenta),
-                    sourceOptions, sourceId, data) {
-                    sourceId = it
-                    if (destinationId == it) destinationId = null
-                }
-                if (onSaveRepeating != null && repeat) {
-                    RepeatSwitch(text(Strings.string.repeat_variable_amount), variable, onChange = { variableSelected = it })
-                }
-                if (variable) {
-                    Text(text(Strings.string.repeat_variable_hint), style = MaterialTheme.typography.bodySmall)
-                } else {
-                    val requester = remember { FocusRequester() }
-                    val keyboard = LocalSoftwareKeyboardController.current
-                    val window = LocalWindowInfo.current
-                    val amountLabel = (source?.currency ?: sourceCurrency)?.let {
-                        text(Strings.string.amount_currency, it.name)
-                    } ?: text(Strings.string.amount_label)
-                    MoneyField(amountLabel, amount, { amount = it },
-                        textStyle = MaterialTheme.typography.headlineMedium, modifier = Modifier.focusRequester(requester))
-                    if (focusAmount) LaunchedEffect(Unit) {
-                        snapshotFlow { window.isWindowFocused }.first { it }
-                        requester.requestFocus()
-                        keyboard?.show()
-                    }
-                }
-
-                if (isTransfer) {
-                    AccountChoices(text(Strings.string.copy_destino), destinations, destination?.id, data,
-                        externalSelected = external,
-                        onSelectExternal = { external = true; destinationId = null },
-                    ) {
-                        destinationId = it
-                        external = false
-                    }
-                    if (external) OutlinedTextField(
-                        recipient, { recipient = it.take(MAX_EXTERNAL_RECIPIENT_LENGTH) },
-                        Modifier.fillMaxWidth(), label = { Text(text(Strings.string.transfer_external_recipient)) }, singleLine = true,
-                    )
-                    if (crossCurrency && !variable) MoneyField(text(Strings.string.received_amount_currency, destination?.currency?.name.orEmpty()), received, { received = it })
-                } else {
-                    Text(text(Strings.string.copy_categoria), style = MaterialTheme.typography.labelLarge)
-                    CategoryChoices(categories, category) { selected ->
-                        if (category != selected) {
-                            category = selected
+        BoxWithConstraints(size) {
+            val pinKeypad = maxHeight >= 410.dp
+            Column(Modifier.fillMaxWidth().dismissKeyboardOnBackgroundTap()) {
+                FormHeader(title, onClose, ::save, enabled = valid, busy = saving, confirmLabel = saveLabel, backLabel = text(Strings.string.copy_cancelar))
+                Column(
+                    Modifier.fillMaxWidth().weight(1f, fill = fullScreen).verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    MovementTypeSelector(type) { option ->
+                        if (type != option) {
+                            type = option
+                            category = null
                             subcategory = null
                         }
                     }
-                    if (categories.isEmpty()) Text(text(Strings.string.copy_crea_una_categoria_activa_para_registrar_este_movimiento))
-                    subcategories.levels.forEach { level ->
-                        key(level.parent.id) {
-                            CategoryChoices(level.choices, level.selected?.id) { tapped ->
-                                subcategory = level.selectionAfterTap(tapped, category, subcategory)
-                            }
+                    EditorDateTime(
+                        day = day.takeUnless { repeat },
+                        minute = minute ?: DEFAULT_RECURRENCE_MINUTE.takeIf { repeat },
+                        onChooseDate = {
+                            focus.clearFocus()
+                            choosingDate = true
+                        },
+                        onChooseTime = {
+                            focus.clearFocus()
+                            choosingTime = true
+                        },
+                        onStepDay = { day += it },
+                    )
+                    AccountChoices(if (isTransfer) text(Strings.string.copy_origen) else text(Strings.string.copy_cuenta),
+                        sourceOptions, sourceId, data) {
+                        sourceId = it
+                        if (destinationId == it) destinationId = null
+                    }
+                    if (onSaveRepeating != null && repeat) {
+                        RepeatSwitch(text(Strings.string.repeat_variable_amount), variable, onChange = { variableSelected = it })
+                    }
+                    if (variable) {
+                        Text(text(Strings.string.repeat_variable_hint), style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        val currency = source?.currency ?: sourceCurrency
+                        MovementAmount(text(Strings.string.amount_label), amount, currency, type,
+                            selected = useKeypad && activeField == AmountField.SOURCE) {
+                            focus.clearFocus()
+                            keypadField = AmountField.SOURCE
                         }
                     }
-                    if (subcategory != null && !subcategories.validSelection) {
-                        TextButton(onClick = { subcategory = null }) { Text(text(Strings.string.copy_quitar_subcategoria)) }
-                    }
-                }
-                OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text(text(Strings.string.copy_nota_opcional)) }, maxLines = 2)
-                if (repeat && onSaveRepeating != null) {
-                    HorizontalDivider()
-                    SelectField(
-                        text(if (scheduleOnly) Strings.string.repeat_first_date else Strings.string.repeat_next_date),
-                        recurrenceDate(previewDay, text.locale),
-                    ) {
+                    TextButton(onClick = {
                         focus.clearFocus()
-                        choosingFirstDay = true
+                        editingNote = true
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Text(note.ifBlank { text(Strings.string.movement_note_add) }, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
-                    if (firstDay?.let { it < firstAllowed } == true) {
-                        Text(text(Strings.string.repeat_first_date_error), color = MaterialTheme.colorScheme.error)
-                    }
-                    Text(text(Strings.string.repeat_interval), style = MaterialTheme.typography.titleSmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(intervalText, { intervalText = it.filter { digit -> digit in '0'..'9' }.take(3) },
-                            modifier = Modifier.width(92.dp), singleLine = true, isError = interval == null,
-                            label = { Text(text(Strings.string.repeat_interval_count)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                        Box(Modifier.weight(1f)) {
-                            Picker(text(Strings.string.copy_unidad), repeatUnits, frequency, { text(repeatUnitLabel(it)) }) {
-                                frequency = it
+
+                    if (isTransfer) {
+                        AccountChoices(text(Strings.string.copy_destino), destinations, destination?.id, data,
+                            externalSelected = external,
+                            onSelectExternal = { external = true; destinationId = null },
+                        ) {
+                            destinationId = it
+                            external = false
+                        }
+                        if (external) OutlinedTextField(
+                            recipient, { recipient = it.take(MAX_EXTERNAL_RECIPIENT_LENGTH) },
+                            Modifier.fillMaxWidth(), label = { Text(text(Strings.string.transfer_external_recipient)) }, singleLine = true,
+                        )
+                        if (crossCurrency && !variable) {
+                            val currency = requireNotNull(destination).currency
+                            MovementAmount(text(Strings.string.received_amount_currency, currency.name), received, currency, type,
+                                selected = useKeypad && activeField == AmountField.RECEIVED, compact = true) {
+                                focus.clearFocus()
+                                keypadField = AmountField.RECEIVED
                             }
                         }
+                    } else {
+                        CategoryChoices(categories, category) { selected ->
+                            if (category != selected) {
+                                category = selected
+                                subcategory = null
+                            }
+                        }
+                        if (categories.isEmpty()) Text(text(Strings.string.copy_crea_una_categoria_activa_para_registrar_este_movimiento))
+                        subcategories.levels.forEach { level ->
+                            key(level.parent.id) {
+                                CategoryChoices(level.choices, level.selected?.id) { tapped ->
+                                    subcategory = level.selectionAfterTap(tapped, category, subcategory)
+                                }
+                            }
+                        }
+                        if (subcategory != null && !subcategories.validSelection) {
+                            TextButton(onClick = { subcategory = null }) { Text(text(Strings.string.copy_quitar_subcategoria)) }
+                        }
                     }
-                    if (frequency == RepeatFrequency.BUSINESS_DAYS) {
-                        Text(text(Strings.string.repeat_business_days_hint), style = MaterialTheme.typography.bodySmall)
+                    if (repeat && onSaveRepeating != null) {
+                        HorizontalDivider()
+                        SelectField(
+                            text(if (scheduleOnly) Strings.string.repeat_first_date else Strings.string.repeat_next_date),
+                            recurrenceDate(previewDay, text.locale),
+                        ) {
+                            focus.clearFocus()
+                            choosingFirstDay = true
+                        }
+                        if (firstDay?.let { it < firstAllowed } == true) {
+                            Text(text(Strings.string.repeat_first_date_error), color = MaterialTheme.colorScheme.error)
+                        }
+                        Text(text(Strings.string.repeat_interval), style = MaterialTheme.typography.titleSmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(intervalText, { intervalText = it.filter { digit -> digit in '0'..'9' }.take(3) },
+                                modifier = Modifier.width(92.dp), singleLine = true, isError = interval == null,
+                                label = { Text(text(Strings.string.repeat_interval_count)) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                            Box(Modifier.weight(1f)) {
+                                Picker(text(Strings.string.copy_unidad), repeatUnits, frequency, { text(repeatUnitLabel(it)) }) {
+                                    frequency = it
+                                }
+                            }
+                        }
+                        if (frequency == RepeatFrequency.BUSINESS_DAYS) {
+                            Text(text(Strings.string.repeat_business_days_hint), style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (monthEnd != MonthEnd.FIXED_DAY) {
+                            Text(text(Strings.string.repeat_existing_month_rule, text.label(monthEnd)),
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                        val endLabel = endDay?.let { recurrenceDate(it, text.locale) }
+                            ?: remaining?.let { text(Strings.string.repeat_after_value, it) }
+                            ?: text(Strings.string.repeat_never)
+                        SelectField(text(Strings.string.repeat_ends), endLabel) {
+                            focus.clearFocus()
+                            choosingEnd = true
+                        }
+                        if (!validEnd) Text(text(Strings.string.repeat_end_before_start), color = MaterialTheme.colorScheme.error)
+                        RepeatSwitch(text(Strings.string.repeat_automatic_toggle), !variable && mode == RecurrenceMode.AUTOMATIC,
+                            enabled = !variable) { mode = if (it) RecurrenceMode.AUTOMATIC else RecurrenceMode.MANUAL }
                     }
-                    if (monthEnd != MonthEnd.FIXED_DAY) {
-                        Text(text(Strings.string.repeat_existing_month_rule, text.label(monthEnd)),
-                            style = MaterialTheme.typography.bodySmall)
-                    }
-                    val endLabel = endDay?.let { recurrenceDate(it, text.locale) }
-                        ?: remaining?.let { text(Strings.string.repeat_after_value, it) }
-                        ?: text(Strings.string.repeat_never)
-                    SelectField(text(Strings.string.repeat_ends), endLabel) {
-                        focus.clearFocus()
-                        choosingEnd = true
-                    }
-                    if (!validEnd) Text(text(Strings.string.repeat_end_before_start), color = MaterialTheme.colorScheme.error)
-                    RepeatSwitch(text(Strings.string.repeat_automatic_toggle), !variable && mode == RecurrenceMode.AUTOMATIC,
-                        enabled = !variable) { mode = if (it) RecurrenceMode.AUTOMATIC else RecurrenceMode.MANUAL }
+                    if (useKeypad && !pinKeypad) keypad()
+                    Spacer(Modifier.height(8.dp))
                 }
-                Spacer(Modifier.height(12.dp))
+                if (useKeypad && pinKeypad) Box(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
+                    keypad()
+                }
             }
+        }
+    }
+    if (editingNote) {
+        val recent = remember(data.movements) {
+            data.movements.asSequence().map { it.note.trim() }.filter { it.isNotEmpty() }
+                .distinctBy { it.lowercase(Locale.ROOT) }.take(12).toList()
+        }
+        MovementNoteDialog(note, recent, onClose = { editingNote = false }) {
+            note = it
+            editingNote = false
         }
     }
     if (choosingEnd) RecurrenceEndSheet(endDay, remaining, previewDay, { choosingEnd = false }) { end, count ->

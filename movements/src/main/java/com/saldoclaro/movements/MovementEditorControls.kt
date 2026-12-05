@@ -113,8 +113,11 @@ internal fun AccountChoices(
     val text = uiStrings()
     val selectedIndex = accounts.indexOfFirst { it.id == selected } + if (onSelectExternal == null) 0 else 1
     val state = rememberLazyListState(initialFirstVisibleItemIndex = (selectedIndex - 1).coerceAtLeast(0))
-    Text(label, style = MaterialTheme.typography.labelLarge)
-    LazyRow(state = state, modifier = Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyRow(
+        state = state,
+        modifier = Modifier.selectableGroup().semantics { contentDescription = label },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         if (onSelectExternal != null) item(key = "external") {
             EditorChoice(
                 selected = externalSelected, onClick = onSelectExternal,
@@ -135,7 +138,12 @@ internal fun AccountChoices(
 @Composable
 internal fun CategoryChoices(options: List<Category>, selectedId: String?, onSelect: (String) -> Unit) {
     val state = rememberLazyListState(initialFirstVisibleItemIndex = (options.indexOfFirst { it.id == selectedId } - 1).coerceAtLeast(0))
-    LazyRow(state = state, modifier = Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val label = uiStrings()(Strings.string.copy_categoria)
+    LazyRow(
+        state = state,
+        modifier = Modifier.selectableGroup().semantics { contentDescription = label },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         items(options, key = Category::id) { option ->
             EditorChoice(
                 selected = selectedId == option.id, onClick = { onSelect(option.id) }, title = option.name,
