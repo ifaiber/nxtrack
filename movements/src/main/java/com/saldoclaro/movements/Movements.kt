@@ -3,6 +3,7 @@ package com.saldoclaro.movements
 import com.saldoclaro.ui.R as Strings
 import com.saldoclaro.ui.uiStrings
 
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -18,11 +19,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import com.saldoclaro.core.*
 import com.saldoclaro.ui.*
 import java.time.LocalDate
@@ -306,7 +309,6 @@ fun MovementEditor(
     onSave: (Movement) -> Unit
 ) {
     val text = uiStrings()
-    val focus = LocalFocusManager.current
     val repeat = initialRepeat != null
     var mode by rememberSaveable { mutableStateOf(initialRepeat?.mode ?: RecurrenceMode.MANUAL) }
     var variableSelected by rememberSaveable { mutableStateOf(initialRepeat?.variableAmount == true) }
@@ -401,8 +403,6 @@ fun MovementEditor(
 
     val fullScreen = repeat
     val activeField = if (keypadField == AmountField.RECEIVED && !crossCurrency) AmountField.SOURCE else keypadField
-    val useKeypad = activeField != null && !variable && !editingNote &&
-        WindowInsets.ime.getBottom(LocalDensity.current) == 0
     fun setAmount(value: String) {
         if (activeField == AmountField.RECEIVED) received = value else amount = value
     }
@@ -426,8 +426,11 @@ fun MovementEditor(
     MovementEditorPresentation(fullScreen) {
         val size = if (fullScreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
         BoxWithConstraints(size) {
+            val focus = LocalFocusManager.current
+            val useKeypad = activeField != null && !variable && !editingNote &&
+                WindowInsets.ime.getBottom(LocalDensity.current) == 0
             val pinKeypad = maxHeight >= 410.dp
-            Column(Modifier.fillMaxWidth().dismissKeyboardOnBackgroundTap()) {
+            Column(Modifier.fillMaxWidth().dismissKeyboardOnBackgroundTap { keypadField = null }) {
                 FormHeader(title, onClose, ::save, enabled = valid, busy = saving, confirmLabel = saveLabel, backLabel = text(Strings.string.copy_cancelar))
                 Column(
                     Modifier.fillMaxWidth().weight(1f, fill = fullScreen).verticalScroll(rememberScrollState())
@@ -607,7 +610,7 @@ fun MovementEditor(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun MovementEditorPresentation(fullScreen: Boolean, content: @Composable () -> Unit) {
     if (fullScreen) {
@@ -616,12 +619,21 @@ private fun MovementEditorPresentation(fullScreen: Boolean, content: @Composable
             properties = DialogProperties(
                 dismissOnBackPress = false,
                 dismissOnClickOutside = false,
-                usePlatformDefaultWidth = false,
+                usePlatformDefaultWidth = true,
                 decorFitsSystemWindows = false,
             ),
         ) {
+            val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+            SideEffect {
+                // Keep the decor's actual window constraints, including IME resizing on older Android.
+                val match = WindowManager.LayoutParams.MATCH_PARENT
+                if (window != null && (window.attributes.width != match || window.attributes.height != match)) {
+                    window.setLayout(match, match)
+                }
+            }
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                Box(Modifier.safeDrawingPadding()) { content() }
+                val insets = WindowInsets.safeDrawing.union(WindowInsets.navigationBarsIgnoringVisibility)
+                Box(Modifier.fillMaxSize().windowInsetsPadding(insets)) { content() }
             }
         }
     } else {
