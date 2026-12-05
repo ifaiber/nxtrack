@@ -427,7 +427,7 @@ fun MovementEditor(
 
     val fullScreen = initialRepeat != null
     MovementEditorPresentation(fullScreen) {
-        val size = if (fullScreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth().imePadding()
+        val size = if (fullScreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
         Column(size.dismissKeyboardOnBackgroundTap()) {
             FormHeader(title, onClose, ::save, enabled = valid, busy = saving, confirmLabel = saveLabel, backLabel = text(Strings.string.copy_cancelar))
             Column(
@@ -629,6 +629,7 @@ private fun MovementEditorPresentation(fullScreen: Boolean, content: @Composable
                 confirmValueChange = { it != SheetValue.Hidden },
             ),
             dragHandle = null,
+            contentWindowInsets = { WindowInsets.safeDrawing },
             properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
         ) { content() }
     }
