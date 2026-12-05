@@ -19,4 +19,16 @@
     <string name="movement_key_backspace">Borrar último carácter</string>
     <string name="movement_key_paste">Pegar importe</string>
     <string name="movement_key_apply">Aplicar importe</string>
+    <string name="movement_templates">Plantillas</string>
+    <string name="movement_template_new">Nueva plantilla</string>
+    <string name="movement_template_edit">Editar plantilla</string>
+    <string name="movement_template_save">Guardar plantilla</string>
+    <string name="movement_template_name">Nombre de la plantilla</string>
+    <string name="movement_template_search">Buscar plantillas</string>
+    <string name="movement_template_empty">Todavía no hay plantillas. Toca + para crear una.</string>
+    <string name="movement_template_no_results">No se encontraron plantillas.</string>
+    <string name="movement_template_amount_undefined">Monto sin definir</string>
+    <string name="movement_template_unavailable">Edita la plantilla para elegir una cuenta o categoría activa.</string>
+    <string name="movement_template_options">Opciones de la plantilla</string>
+    <string name="movement_template_delete">¿Eliminar esta plantilla?</string>
 </resources>

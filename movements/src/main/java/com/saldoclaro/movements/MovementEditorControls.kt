@@ -15,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -108,11 +109,12 @@ internal fun EditorDateTime(
 @Composable
 internal fun AccountChoices(
     label: String, accounts: List<Account>, selected: Long?, data: FinanceSnapshot,
-    externalSelected: Boolean = false, onSelectExternal: (() -> Unit)? = null, onSelect: (Long) -> Unit,
+    externalSelected: Boolean = false, onSelectExternal: (() -> Unit)? = null, selectionRevision: Int = 0,
+    onSelect: (Long) -> Unit,
 ) {
     val text = uiStrings()
     val selectedIndex = accounts.indexOfFirst { it.id == selected } + if (onSelectExternal == null) 0 else 1
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = (selectedIndex - 1).coerceAtLeast(0))
+    val state = key(selectionRevision) { rememberLazyListState(initialFirstVisibleItemIndex = (selectedIndex - 1).coerceAtLeast(0)) }
     LazyRow(
         state = state,
         modifier = Modifier.selectableGroup().semantics { contentDescription = label },
@@ -136,8 +138,10 @@ internal fun AccountChoices(
 }
 
 @Composable
-internal fun CategoryChoices(options: List<Category>, selectedId: String?, onSelect: (String) -> Unit) {
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = (options.indexOfFirst { it.id == selectedId } - 1).coerceAtLeast(0))
+internal fun CategoryChoices(options: List<Category>, selectedId: String?, selectionRevision: Int = 0, onSelect: (String) -> Unit) {
+    val state = key(selectionRevision) {
+        rememberLazyListState(initialFirstVisibleItemIndex = (options.indexOfFirst { it.id == selectedId } - 1).coerceAtLeast(0))
+    }
     val label = uiStrings()(Strings.string.copy_categoria)
     LazyRow(
         state = state,

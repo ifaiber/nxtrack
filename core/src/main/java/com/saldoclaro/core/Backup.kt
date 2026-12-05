@@ -10,15 +10,16 @@ import java.time.LocalDate
 
 object BackupCodec {
     private const val FORMAT = "saldo-claro"
-    private const val VERSION = 9
+    private const val VERSION = 10
     private val gson = GsonBuilder().setStrictness(Strictness.STRICT).setPrettyPrinting().create()
 
     fun encode(data: FinanceSnapshot): String = gson.toJson(record(
         "format" to FORMAT,
         "version" to when {
+            data.movementTemplates.isNotEmpty() -> VERSION
             data.movements.any(Movement::isExternalTransfer) ||
                 data.recurrence.rules.any { it.template.isExternalTransfer } ||
-                data.recurrence.pending.any { it.template.isExternalTransfer } -> VERSION
+                data.recurrence.pending.any { it.template.isExternalTransfer } -> 9
             data.recurrence.rules.any { it.variableAmount && it.template.type != MovementType.EXPENSE } ||
                 data.recurrence.pending.any { it.variableAmount && it.template.type != MovementType.EXPENSE } -> 8
             data.recurrence.rules.any { it.interval != 1 || it.endDay != null || it.frequency == RepeatFrequency.BUSINESS_DAYS } -> 7
@@ -43,6 +44,9 @@ object BackupCodec {
                 "iconColorHex" to (it.iconColor as? HexIconColor)?.hex)
         },
         "movements" to rows(data.movements, ::encodeMovement),
+        "movementTemplates" to data.movementTemplates.takeIf { it.isNotEmpty() }?.let { templates ->
+            rows(templates) { record("id" to it.id, "name" to it.name, "details" to encodeMovement(it.movement)) }
+        },
         "recurringRules" to rows(data.recurrence.rules) {
             record("id" to it.id, "anchorDay" to it.anchorDay, "mode" to it.mode.name,
                 "paused" to it.paused, "deleted" to it.deleted.takeIf { deleted -> deleted }, "frequency" to it.frequency.name, "remaining" to it.remaining,
@@ -91,6 +95,9 @@ object BackupCodec {
                     iconBackground())
             },
             movements = root.records("movements") { decodeMovement() },
+            movementTemplates = root.optionalRecords("movementTemplates") {
+                MovementTemplate(required("id").integer(), required("name").text(), required("details").record().decodeMovement())
+            },
             recurrence = RecurringState(
                 rules = root.optionalRecords("recurringRules") {
                     RecurringRule(required("id").integer(), required("template").record().decodeMovement(),
@@ -271,7 +278,13 @@ internal fun FinanceSnapshot.validateBackup() {
         } == true
     }) { "El respaldo tiene ocurrencias vinculadas inválidas o duplicadas." }
 
-    val templates = recurrence.rules.asSequence().map { it.template to it.variableAmount } +
+    validateIds(movementTemplates.map(MovementTemplate::id))
+    require(movementTemplates.all {
+        it.name.isNotBlank() && it.name.length <= MAX_TEMPLATE_NAME_LENGTH &&
+            it.movement.id == 0L && it.movement.day == 0L && it.movement.minuteOfDay == null && it.movement.occurrence == null
+    }) { "El respaldo contiene plantillas inválidas." }
+    val templates = movementTemplates.asSequence().map { it.movement to it.amountUndefined } +
+        recurrence.rules.asSequence().map { it.template to it.variableAmount } +
         recurrence.pending.asSequence().map { it.template to it.variableAmount }
     (movements.asSequence().map { it to false } + templates).forEach { (movement, variable) ->
         val source = requireNotNull(accountById[movement.accountId]) { "Hay un movimiento sin cuenta en el respaldo." }

@@ -106,6 +106,7 @@ data class FinanceSnapshot(
     val categories: List<Category> = emptyList(),
     val recurrence: RecurringState = RecurringState(),
     val reconciliations: List<AccountReconciliation> = emptyList(),
+    val movementTemplates: List<MovementTemplate> = emptyList(),
 ) {
     val reconciliationsByAccount: Map<Long, List<AccountReconciliation>> by lazy {
         reconciliations.sortedWith(compareByDescending(AccountReconciliation::day).thenByDescending(AccountReconciliation::id))
@@ -173,6 +174,8 @@ interface FinanceRepository {
     suspend fun archiveAccount(account: Account, archived: Boolean)
     val recurrence: Flow<RecurringState>
     suspend fun processRecurrences(now: ZonedDateTime = ZonedDateTime.now())
+    suspend fun saveMovementTemplate(template: MovementTemplate)
+    suspend fun deleteMovementTemplate(id: Long)
     suspend fun saveMovement(movement: Movement, repeat: RepeatSettings? = null)
     suspend fun scheduleRecurrence(movement: Movement, settings: RepeatSettings)
     suspend fun editMovement(movement: Movement, scope: SeriesScope)
@@ -289,16 +292,17 @@ internal interface FinanceDao {
     @Delete suspend fun delete(budget: Budget)
 }
 
-@Database(entities = [Account::class, Movement::class, Budget::class, Category::class, RecurringRule::class, PendingOccurrence::class, BankDraft::class, AccountReconciliation::class], version = 15)
+@Database(entities = [Account::class, Movement::class, Budget::class, Category::class, RecurringRule::class, PendingOccurrence::class, BankDraft::class, AccountReconciliation::class, MovementTemplate::class], version = 16)
 @TypeConverters(BudgetConverters::class, IconAppearanceConverters::class)
 internal abstract class FinanceDatabase : RoomDatabase() {
     abstract fun finance(): FinanceDao
     abstract fun recurrences(): RecurrenceDao
+    abstract fun movementTemplates(): MovementTemplateDao
 }
 
 fun localFinanceRepository(context: Context): FinanceRepository = RoomFinanceRepository(
     Room.databaseBuilder(context.applicationContext, FinanceDatabase::class.java, "saldo-claro.db")
-        .addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6, migration6To7, migration7To8, migration8To9, migration9To10, migration10To11, migration11To12, migration12To13, migration13To14, migration14To15)
+        .addMigrations(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6, migration6To7, migration7To8, migration8To9, migration9To10, migration10To11, migration11To12, migration12To13, migration13To14, migration14To15, migration15To16)
         .build()
 )
 
@@ -392,13 +396,25 @@ internal val migration14To15 = object : Migration(14, 15) {
 
 internal class RoomFinanceRepository(private val database: FinanceDatabase) : FinanceRepository {
     private val dao = database.finance()
+    private val templates = database.movementTemplates()
     private val recurring = RoomRecurrences(database, ::validatedMovement)
     override val recurrence = recurring.state
     override val snapshot = combine(
         dao.accounts(), dao.movements(), dao.budgets(), dao.categories(), dao.reconciliations(),
     ) { accounts, movements, budgets, categories, reconciliations ->
         FinanceSnapshot(accounts, movements, budgets, categories, reconciliations = reconciliations)
+    }.combine(templates.watch()) { data, saved -> data.copy(movementTemplates = saved) }
+
+    override suspend fun saveMovementTemplate(template: MovementTemplate) = database.withTransaction {
+        val name = template.name.trim()
+        require(name.isNotEmpty() && name.length <= MAX_TEMPLATE_NAME_LENGTH) { "Escribe un nombre para la plantilla." }
+        require(template.id == 0L || templates.exists(template.id)) { "La plantilla ya no está disponible." }
+        val movement = template.movement.copy(id = 0, day = 0, minuteOfDay = null, occurrence = null)
+            .validatedTemplateAmount(template.amountUndefined, ::validatedMovement)
+        templates.save(template.copy(name = name, movement = movement))
     }
+
+    override suspend fun deleteMovementTemplate(id: Long) = templates.delete(id)
 
     override suspend fun processRecurrences(now: ZonedDateTime) = recurring.processDue(now)
     override suspend fun scheduleRecurrence(movement: Movement, settings: RepeatSettings) {
@@ -419,12 +435,13 @@ internal class RoomFinanceRepository(private val database: FinanceDatabase) : Fi
     override suspend fun backup(): FinanceSnapshot = database.withTransaction {
         val recurrences = database.recurrences()
         FinanceSnapshot(dao.backupAccounts(), dao.backupMovements(), dao.backupBudgets(), dao.backupCategories(),
-            RecurringState(recurrences.rules(), recurrences.pending()), dao.backupReconciliations())
+            RecurringState(recurrences.rules(), recurrences.pending()), dao.backupReconciliations(), templates.all())
     }
 
     override suspend fun restore(backup: FinanceSnapshot) = database.withTransaction {
         backup.validateBackup()
         val recurrences = database.recurrences()
+        templates.clear()
         recurrences.clearRules()
         dao.clearMovements()
         dao.clearBudgets()
@@ -437,6 +454,7 @@ internal class RoomFinanceRepository(private val database: FinanceDatabase) : Fi
         dao.restoreBudgets(backup.budgets)
         recurrences.restoreRules(backup.recurrence.rules)
         recurrences.restorePending(backup.recurrence.pending)
+        templates.restore(backup.movementTemplates)
     }
 
     override suspend fun saveAccount(account: Account, currentBalance: Long?) = database.withTransaction {
@@ -592,6 +610,7 @@ internal class RoomFinanceRepository(private val database: FinanceDatabase) : Fi
         require(!dao.hasCategoryMovements(id) && !database.recurrences().usesCategory(id)) {
             "Esta categoría tiene movimientos o recurrencias vinculados. Puedes archivarla."
         }
+        require(!templates.usesCategory(id)) { "Esta categoría está vinculada a una plantilla. Puedes archivarla." }
         require(!dao.hasSubcategories(id)) {
             "Esta categoría tiene subcategorías. Puedes archivarla."
         }

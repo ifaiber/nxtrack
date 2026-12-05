@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -306,12 +307,20 @@ fun MovementEditor(
     initialDay: Long? = null,
     initialAccountId: Long? = null,
     sourceCurrency: CurrencyCode? = null,
+    templateActions: MovementTemplateActions? = null,
+    editingTemplate: MovementTemplate? = null,
     onSave: (Movement) -> Unit
 ) {
     val text = uiStrings()
     val repeat = initialRepeat != null
     var mode by rememberSaveable { mutableStateOf(initialRepeat?.mode ?: RecurrenceMode.MANUAL) }
-    var variableSelected by rememberSaveable { mutableStateOf(initialRepeat?.variableAmount == true) }
+    var variableSelected by rememberSaveable {
+        mutableStateOf(initialRepeat?.variableAmount == true || editingTemplate?.amountUndefined == true && editingTemplate.id != 0L)
+    }
+    var templateName by rememberSaveable { mutableStateOf(editingTemplate?.name.orEmpty()) }
+    var showTemplates by rememberSaveable { mutableStateOf(false) }
+    var templateId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var templateRevision by rememberSaveable { mutableIntStateOf(0) }
     val previousFrequency = initialRepeat?.frequency ?: RepeatFrequency.MONTHLY
     var frequency by rememberSaveable {
         mutableStateOf(if (previousFrequency == RepeatFrequency.EVERY_TWO_WEEKS) RepeatFrequency.WEEKLY else previousFrequency)
@@ -339,7 +348,7 @@ fun MovementEditor(
     var received by rememberSaveable(original?.id) { mutableStateOf(original?.receivedMinor?.takeIf { it > 0 }?.let(::amountInput).orEmpty()) }
     var note by rememberSaveable(original?.id) { mutableStateOf(original?.note.orEmpty()) }
     var editingNote by rememberSaveable { mutableStateOf(false) }
-    var keypadField by rememberSaveable { mutableStateOf(if (!repeat || focusAmount) AmountField.SOURCE else null) }
+    var keypadField by rememberSaveable { mutableStateOf(if (!repeat && editingTemplate == null || focusAmount) AmountField.SOURCE else null) }
     var day by rememberSaveable(original?.id) { mutableLongStateOf(original?.day ?: initialDay ?: today()) }
     var minute by rememberSaveable(original?.id) {
         mutableStateOf(if (original == null) LocalTime.now().let { it.hour * 60 + it.minute } else original.minuteOfDay)
@@ -366,7 +375,7 @@ fun MovementEditor(
         data.movementSubcategories(root, subcategory, originalSubcategory)
     }
     val interval = intervalText.toIntOrNull()?.takeIf { it in 1..MAX_REPEAT_INTERVAL }
-    val variable = repeat && onSaveRepeating != null && variableSelected
+    val variable = (repeat && onSaveRepeating != null || editingTemplate != null) && variableSelected
     val firstAllowed = if (scheduleOnly) today()
         else initialRepeat?.firstDay ?: (day + if (variable) 0 else 1)
     val monthEnd = initialRepeat?.monthEnd?.takeIf {
@@ -383,6 +392,7 @@ fun MovementEditor(
     val repeatValid = !repeat || (interval != null && (remaining?.let { it > 0 } ?: true) && validEnd &&
         (firstDay?.let { it >= firstAllowed } ?: !scheduleOnly))
     val valid = source != null && (minor != null || variable) && repeatValid &&
+        (editingTemplate == null || templateName.isNotBlank()) &&
         if (isTransfer) external || destination != null && (variable || destinationMinor != null)
         else root != null && subcategories.validSelection
     var choosingDate by rememberSaveable { mutableStateOf(false) }
@@ -398,10 +408,36 @@ fun MovementEditor(
             subcategory = if (isTransfer) null else subcategory,
             minuteOfDay = minute, note = note, day = day
         )
-        if (repeat && onSaveRepeating != null) onSaveRepeating(movement, settings) else onSave(movement)
+        when {
+            editingTemplate != null && templateActions != null -> templateActions.save(
+                editingTemplate.copy(name = templateName, movement = movement), onClose,
+            )
+            repeat && onSaveRepeating != null -> onSaveRepeating(movement, settings)
+            else -> onSave(movement)
+        }
     }
 
-    val fullScreen = repeat
+    fun useTemplate(template: MovementTemplate) {
+        val preset = template.movement
+        type = preset.type
+        sourceId = preset.accountId
+        destinationId = preset.destinationId
+        external = preset.isExternalTransfer
+        recipient = preset.externalRecipient.orEmpty()
+        category = preset.category
+        subcategory = preset.subcategory
+        amount = preset.amountMinor.takeUnless { template.amountUndefined }?.let(::amountInput).orEmpty()
+        received = preset.receivedMinor?.let(::amountInput).orEmpty()
+        note = preset.note
+        keypadField = AmountField.SOURCE.takeIf { template.amountUndefined }
+        templateRevision++
+        showTemplates = false
+    }
+
+    val openTemplates: (() -> Unit)? = if (templateActions != null && original == null && editingTemplate == null && !repeat) {
+        { showTemplates = true }
+    } else null
+    val fullScreen = repeat || editingTemplate != null
     val activeField = if (keypadField == AmountField.RECEIVED && !crossCurrency) AmountField.SOURCE else keypadField
     fun setAmount(value: String) {
         if (activeField == AmountField.RECEIVED) received = value else amount = value
@@ -414,6 +450,7 @@ fun MovementEditor(
             onKey = { setAmount(editAmountExpression(value, it)) },
             onBackspace = { setAmount(value.dropLast(1)) },
             onPaste = ::setAmount,
+            onTemplates = openTemplates,
             onApply = {
                 result?.let {
                     setAmount(amountInput(it))
@@ -427,11 +464,17 @@ fun MovementEditor(
         val size = if (fullScreen) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
         BoxWithConstraints(size) {
             val focus = LocalFocusManager.current
-            val useKeypad = activeField != null && !variable && !editingNote &&
+            val useKeypad = activeField != null && !variable && !editingNote && !showTemplates &&
                 WindowInsets.ime.getBottom(LocalDensity.current) == 0
             val pinKeypad = maxHeight >= 410.dp
             Column(Modifier.fillMaxWidth().dismissKeyboardOnBackgroundTap { keypadField = null }) {
-                FormHeader(title, onClose, ::save, enabled = valid, busy = saving, confirmLabel = saveLabel, backLabel = text(Strings.string.copy_cancelar))
+                FormHeader(title, onClose, ::save, enabled = valid, busy = saving, confirmLabel = saveLabel,
+                    backLabel = text(Strings.string.copy_cancelar),
+                ) {
+                    if (openTemplates != null && !useKeypad && !saving) IconButton(onClick = openTemplates) {
+                        Icon(Icons.AutoMirrored.Filled.List, text(Strings.string.movement_templates))
+                    }
+                }
                 Column(
                     Modifier.fillMaxWidth().weight(1f, fill = fullScreen).verticalScroll(rememberScrollState())
                         .padding(horizontal = 18.dp),
@@ -444,7 +487,11 @@ fun MovementEditor(
                             subcategory = null
                         }
                     }
-                    EditorDateTime(
+                    if (editingTemplate != null) OutlinedTextField(
+                        templateName, { templateName = it.take(MAX_TEMPLATE_NAME_LENGTH) },
+                        Modifier.fillMaxWidth(), label = { Text(text(Strings.string.movement_template_name)) }, singleLine = true,
+                    )
+                    if (editingTemplate == null) EditorDateTime(
                         day = day.takeUnless { repeat },
                         minute = minute ?: DEFAULT_RECURRENCE_MINUTE.takeIf { repeat },
                         onChooseDate = {
@@ -458,15 +505,16 @@ fun MovementEditor(
                         onStepDay = { day += it },
                     )
                     AccountChoices(if (isTransfer) text(Strings.string.copy_origen) else text(Strings.string.copy_cuenta),
-                        sourceOptions, sourceId, data) {
+                        sourceOptions, sourceId, data, selectionRevision = templateRevision) {
                         sourceId = it
                         if (destinationId == it) destinationId = null
                     }
-                    if (onSaveRepeating != null && repeat) {
-                        RepeatSwitch(text(Strings.string.repeat_variable_amount), variable, onChange = { variableSelected = it })
+                    if (editingTemplate != null || onSaveRepeating != null && repeat) {
+                        val label = if (editingTemplate != null) Strings.string.movement_template_amount_undefined else Strings.string.repeat_variable_amount
+                        RepeatSwitch(text(label), variable, onChange = { variableSelected = it })
                     }
                     if (variable) {
-                        Text(text(Strings.string.repeat_variable_hint), style = MaterialTheme.typography.bodySmall)
+                        if (editingTemplate == null) Text(text(Strings.string.repeat_variable_hint), style = MaterialTheme.typography.bodySmall)
                     } else {
                         val currency = source?.currency ?: sourceCurrency
                         MovementAmount(text(Strings.string.amount_label), amount, currency, type,
@@ -485,6 +533,7 @@ fun MovementEditor(
                     if (isTransfer) {
                         AccountChoices(text(Strings.string.copy_destino), destinations, destination?.id, data,
                             externalSelected = external,
+                            selectionRevision = templateRevision,
                             onSelectExternal = { external = true; destinationId = null },
                         ) {
                             destinationId = it
@@ -503,7 +552,7 @@ fun MovementEditor(
                             }
                         }
                     } else {
-                        CategoryChoices(categories, category) { selected ->
+                        CategoryChoices(categories, category, templateRevision) { selected ->
                             if (category != selected) {
                                 category = selected
                                 subcategory = null
@@ -512,7 +561,7 @@ fun MovementEditor(
                         if (categories.isEmpty()) Text(text(Strings.string.copy_crea_una_categoria_activa_para_registrar_este_movimiento))
                         subcategories.levels.forEach { level ->
                             key(level.parent.id) {
-                                CategoryChoices(level.choices, level.selected?.id) { tapped ->
+                                CategoryChoices(level.choices, level.selected?.id, templateRevision) { tapped ->
                                     subcategory = level.selectionAfterTap(tapped, category, subcategory)
                                 }
                             }
@@ -569,6 +618,25 @@ fun MovementEditor(
                 if (useKeypad && pinKeypad) Box(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
                     keypad()
                 }
+            }
+        }
+    }
+    if (showTemplates && templateActions != null) {
+        val selected = templateId
+        if (selected == null) {
+            MovementTemplatesSheet(data, { showTemplates = false }, { templateId = 0L }, { templateId = it },
+                ::useTemplate, templateActions.delete, saving)
+        } else {
+            val item = data.movementTemplates.find { it.id == selected } ?: MovementTemplate(
+                name = "", movement = Movement(type = type, accountId = source?.id ?: 0L, amountMinor = 0, day = 0),
+            )
+            key(selected) {
+                MovementEditor(data, original = item.movement.takeIf { item.id != 0L || it.accountId != 0L },
+                    onClose = { templateId = null },
+                    title = text(if (item.id == 0L) Strings.string.movement_template_new else Strings.string.movement_template_edit),
+                    saveLabel = text(Strings.string.movement_template_save),
+                    saving = saving, templateActions = templateActions, editingTemplate = item, onSave = {},
+                )
             }
         }
     }

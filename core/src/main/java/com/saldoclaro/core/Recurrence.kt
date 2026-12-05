@@ -257,13 +257,8 @@ internal class RoomRecurrences(
         require(settings.monthEnd == MonthEnd.FIXED_DAY || settings.frequency == RepeatFrequency.MONTHLY)
     }
 
-    private suspend fun validateTemplate(template: Movement, variable: Boolean): Movement {
-        if (!variable) return validate(template)
-        val receivedForValidation = if (template.type == MovementType.TRANSFER && !template.isExternalTransfer) 1L else null
-        // Validate the accounts and category without storing a monetary amount.
-        return validate(template.copy(amountMinor = 1, receivedMinor = receivedForValidation))
-            .copy(amountMinor = 0, receivedMinor = null)
-    }
+    private suspend fun validateTemplate(template: Movement, variable: Boolean): Movement =
+        template.validatedTemplateAmount(variable, validate)
 
     suspend fun processDue(now: ZonedDateTime) = database.withTransaction {
         dao.due(now.toLocalDate().toEpochDay()).forEach { rule ->

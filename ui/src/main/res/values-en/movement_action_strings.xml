@@ -19,4 +19,16 @@
     <string name="movement_key_backspace">Delete last character</string>
     <string name="movement_key_paste">Paste amount</string>
     <string name="movement_key_apply">Apply amount</string>
+    <string name="movement_templates">Templates</string>
+    <string name="movement_template_new">New template</string>
+    <string name="movement_template_edit">Edit template</string>
+    <string name="movement_template_save">Save template</string>
+    <string name="movement_template_name">Template name</string>
+    <string name="movement_template_search">Search templates</string>
+    <string name="movement_template_empty">No templates yet. Tap + to create one.</string>
+    <string name="movement_template_no_results">No matching templates.</string>
+    <string name="movement_template_amount_undefined">Amount to enter</string>
+    <string name="movement_template_unavailable">Edit the template to choose an active account or category.</string>
+    <string name="movement_template_options">Template options</string>
+    <string name="movement_template_delete">Delete this template?</string>
 </resources>

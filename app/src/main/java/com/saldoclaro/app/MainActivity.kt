@@ -85,6 +85,7 @@ import com.saldoclaro.core.localFinanceRepository
 import com.saldoclaro.home.HomeScreen
 import com.saldoclaro.home.HomeSectionsScreen
 import com.saldoclaro.movements.MovementEditor
+import com.saldoclaro.movements.MovementTemplateActions
 import com.saldoclaro.movements.MovementsScreen
 import com.saldoclaro.settings.AppPreferences
 import com.saldoclaro.settings.OptionsScreen
@@ -676,6 +677,10 @@ private fun FinanceApp(
         }
     }
     if (addingMovement) MovementEditor(data, onClose = { addingMovement = false }, initialDay = newMovementDay,
+        templateActions = MovementTemplateActions(
+            save = { template, close -> saveMovement(onSuccess = close) { repository.saveMovementTemplate(template) } },
+            delete = { id, close -> saveMovement(onSuccess = close) { repository.deleteMovementTemplate(id) } },
+        ),
         saving = savingMovement
     ) { movement ->
         saveMovement(onSuccess = { addingMovement = false }) { repository.saveMovement(movement) }

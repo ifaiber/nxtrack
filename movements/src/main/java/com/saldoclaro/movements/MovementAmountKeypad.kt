@@ -1,6 +1,11 @@
 package com.saldoclaro.movements
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -63,11 +68,12 @@ private val calculatorRows = listOf("÷789", "×456", "−123", "+±0.")
 private val keyHeight = 48.dp
 private val keyGap = 4.dp
 
+@OptIn(ExperimentalFoundationApi::class)
 @Suppress("DEPRECATION")
 @Composable
 internal fun MovementAmountKeypad(
     canApply: Boolean, onKey: (Char) -> Unit, onBackspace: () -> Unit, onPaste: (String) -> Unit,
-    onApply: () -> Unit,
+    onApply: () -> Unit, onTemplates: (() -> Unit)? = null,
 ) {
     val text = uiStrings()
     val clipboard = LocalClipboardManager.current
@@ -95,10 +101,26 @@ internal fun MovementAmountKeypad(
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(keyGap)) {
                 CalculatorKey("⌫", text(Strings.string.movement_key_backspace), Modifier.fillMaxWidth(), onClick = onBackspace)
-                CalculatorKey("⎘", text(Strings.string.movement_key_paste), Modifier.fillMaxWidth(), onClick = {
+                val paste = {
                     val raw = clipboard.getText()?.text?.trim().orEmpty()
                     if (raw.isNotEmpty()) separators.normalizeInput("", raw, signed = true)?.let(onPaste)
-                })
+                    Unit
+                }
+                if (onTemplates == null) {
+                    CalculatorKey("⎘", text(Strings.string.movement_key_paste), Modifier.fillMaxWidth(), onClick = paste)
+                } else {
+                    Surface(shape = RoundedCornerShape(9.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        Box(
+                            Modifier.fillMaxWidth().height(keyHeight).combinedClickable(
+                                role = Role.Button, onClick = onTemplates, onLongClick = paste,
+                                onLongClickLabel = text(Strings.string.movement_key_paste),
+                            ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.List, text(Strings.string.movement_templates))
+                        }
+                    }
+                }
                 FilledTonalButton(
                     onClick = onApply, enabled = canApply, shape = RoundedCornerShape(9.dp),
                     modifier = Modifier.fillMaxWidth().height(keyHeight * 2 + keyGap),
