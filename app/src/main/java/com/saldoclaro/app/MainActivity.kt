@@ -58,6 +58,7 @@ import com.saldoclaro.app.assistant.RemoteAssistantProvider
 import com.saldoclaro.core.AssistantResult
 import com.saldoclaro.budgets.BudgetsScreen
 import com.saldoclaro.backup.BackupMenu
+import com.saldoclaro.backup.BackupScreen
 import com.saldoclaro.backup.rememberBackupExport
 import com.saldoclaro.core.Category
 import com.saldoclaro.categories.CategoriesScreen
@@ -90,7 +91,9 @@ import com.saldoclaro.movements.MovementEditor
 import com.saldoclaro.movements.MovementTemplateActions
 import com.saldoclaro.movements.MovementsScreen
 import com.saldoclaro.settings.AppPreferences
-import com.saldoclaro.settings.OptionsScreen
+import com.saldoclaro.settings.SettingsScreen
+import com.saldoclaro.settings.SettingsSection
+import com.saldoclaro.settings.SettingsSectionScreen
 import com.saldoclaro.ui.DeleteDialog
 import com.saldoclaro.ui.errorMessage
 import com.saldoclaro.settings.PreferencesStore
@@ -157,7 +160,9 @@ private enum class Destination(val route: String, val title: Int, val icon: Imag
     ACCOUNTS("accounts", Strings.string.copy_cuentas, Icons.Default.Star),
     BUDGETS("budgets", Strings.string.copy_presupuestos, Icons.Default.CheckCircle),
     BUDGET_DETAIL("budgets/{budgetId}", Strings.string.copy_presupuestos, Icons.Default.CheckCircle),
-    SETTINGS("settings", Strings.string.copy_opciones, Icons.Default.Star),
+    SETTINGS("settings", Strings.string.settings_title, Icons.Default.Settings),
+    SETTINGS_SECTION("settings/{section}", Strings.string.settings_title, Icons.Default.Settings),
+    SETTINGS_BACKUP("settings-backup", Strings.string.settings_backup, Icons.Default.Settings),
     HOME_SECTIONS("home-sections", Strings.string.copy_editar_secciones, Icons.Default.Star),
     REPORT_SECTIONS("report-sections", Strings.string.copy_editar_secciones, Icons.Default.Star),
     ASSISTANT("assistant", Strings.string.assistant_title, Icons.Default.Face),
@@ -451,7 +456,7 @@ private fun FinanceApp(
                             Icon(Icons.Default.Face, contentDescription = text(Strings.string.assistant_title))
                         }
                         IconButton(onClick = { openPage(Destination.SETTINGS) }) {
-                            Icon(Icons.Default.Settings, contentDescription = text(Strings.string.copy_opciones))
+                            Icon(Icons.Default.Settings, contentDescription = text(Strings.string.settings_title))
                         }
                     }
                 }
@@ -584,19 +589,40 @@ private fun FinanceApp(
                 )
             }
             composable(Destination.SETTINGS.route) {
-                OptionsScreen(
-                    preferences, version,
-                    onBack = { nav.popBackStack() },
-                    onChange = onPreferences,
-                    onAccounts = { openPage(Destination.ACCOUNTS) },
-                    onBudgets = { openPage(Destination.BUDGETS) },
-                    onAssistantSettings = { openPage(Destination.ASSISTANT_SETTINGS) },
-                    enableRecurringInAndroid = enableNotifications,
-                    enableLiquidityInAndroid = enableLiquidityAlerts,
-                    onAddQuickExpenseTile = onAddQuickExpenseTile?.let { add ->
-                        { add(text(Strings.string.quick_expense)) }
+                SettingsScreen(preferences, version, onBack = { nav.popBackStack() }) { section ->
+                    when (section) {
+                        SettingsSection.ACCOUNTS -> openPage(Destination.ACCOUNTS)
+                        SettingsSection.BUDGETS -> openPage(Destination.BUDGETS)
+                        SettingsSection.ASSISTANT -> openPage(Destination.ASSISTANT_SETTINGS)
+                        SettingsSection.BACKUP -> openPage(Destination.SETTINGS_BACKUP)
+                        else -> nav.navigate("settings/${section.name}") { launchSingleTop = true }
                     }
-                )
+                }
+            }
+            composable(
+                Destination.SETTINGS_SECTION.route,
+                arguments = listOf(navArgument("section") { type = NavType.StringType }),
+            ) { entry ->
+                val section = SettingsSection.entries.firstOrNull { it.name == entry.arguments?.getString("section") }
+                if (section == null) {
+                    LaunchedEffect(entry) { nav.popBackStack() }
+                } else {
+                    SettingsSectionScreen(
+                        section, preferences, version,
+                        onBack = { nav.popBackStack() },
+                        onChange = onPreferences,
+                        onAddQuickExpenseTile = onAddQuickExpenseTile?.let { add ->
+                            { add(text(Strings.string.quick_expense)) }
+                        },
+                        enableRecurringInAndroid = enableNotifications,
+                        enableLiquidityInAndroid = enableLiquidityAlerts,
+                    )
+                }
+            }
+            composable(Destination.SETTINGS_BACKUP.route) {
+                BackupScreen(repository, onBack = { nav.popBackStack() }) { status ->
+                    scope.launch { messages.showSnackbar(status) }
+                }
             }
             composable(Destination.ASSISTANT.route) {
                 val export = rememberBackupExport(repository) { status -> scope.launch { messages.showSnackbar(status) } }

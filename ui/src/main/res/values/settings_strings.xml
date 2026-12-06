@@ -1,0 +1,6 @@
+<resources>
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_backup">Copia de seguridad</string>
+    <string name="settings_about">Acerca de</string>
+    <string name="settings_backup_hint">Guarda una copia de tus datos en un archivo JSON o restaura una copia anterior.</string>
+</resources>

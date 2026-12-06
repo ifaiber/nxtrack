@@ -36,7 +36,6 @@ internal fun SmartFeaturesPanel(
 ) {
     val text = uiStrings()
     Panel {
-        Text(text(Strings.string.smart_features), style = MaterialTheme.typography.titleLarge)
         SmartFeature.entries.forEach { feature ->
             PreferenceSwitch(text(featureLabels.getValue(feature)), feature in enabled) { checked ->
                 onChange(if (checked) enabled + feature else enabled - feature)
@@ -58,7 +57,6 @@ internal fun NotificationsPanel(
 ) {
     val text = uiStrings()
     Panel {
-        Text(text(Strings.string.notification_settings), style = MaterialTheme.typography.titleLarge)
         PreferenceSwitch(text(Strings.string.notification_recurring), value.recurringReminders) {
             onChange(value.copy(recurringReminders = it))
         }

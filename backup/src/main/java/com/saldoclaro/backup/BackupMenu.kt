@@ -5,6 +5,7 @@ import com.saldoclaro.ui.uiStrings
 import com.saldoclaro.ui.UiStrings
 import com.saldoclaro.ui.errorMessage
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,8 @@ import com.saldoclaro.core.BackupCodec
 import com.saldoclaro.core.FinanceRepository
 import com.saldoclaro.core.FinanceSnapshot
 import com.saldoclaro.ui.FormHeader
+import com.saldoclaro.ui.Page
+import com.saldoclaro.ui.Panel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -29,9 +32,50 @@ private const val MAX_BACKUP_BYTES = 32 * 1024 * 1024
 @Composable
 fun BackupMenu(repository: FinanceRepository, onStatus: (String) -> Unit) {
     val text = uiStrings()
+    var expanded by remember { mutableStateOf(false) }
+    BackupActions(repository, onStatus) { busy, open, export ->
+        Box {
+            IconButton(onClick = { expanded = true }, enabled = !busy) {
+                Icon(painterResource(Strings.drawable.ic_backup_cloud),
+                    contentDescription = text(Strings.string.copy_importar_o_exportar_respaldo))
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                DropdownMenuItem(text = { Text(text(Strings.string.copy_importar_respaldo)) }, onClick = {
+                    expanded = false
+                    open()
+                })
+                DropdownMenuItem(text = { Text(text(Strings.string.copy_exportar_respaldo)) }, onClick = {
+                    expanded = false
+                    export()
+                })
+            }
+        }
+    }
+}
+
+@Composable
+fun BackupScreen(repository: FinanceRepository, onBack: () -> Unit, onStatus: (String) -> Unit) {
+    val text = uiStrings()
+    BackupActions(repository, onStatus) { busy, open, export ->
+        BackHandler(enabled = busy) {}
+        Page(text(Strings.string.settings_backup), onBack = { if (!busy) onBack() }) {
+            Panel {
+                Text(text(Strings.string.settings_backup_hint), style = MaterialTheme.typography.bodyMedium)
+                Button(onClick = export, enabled = !busy) { Text(text(Strings.string.copy_exportar_respaldo)) }
+                OutlinedButton(onClick = open, enabled = !busy) { Text(text(Strings.string.copy_importar_respaldo)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BackupActions(
+    repository: FinanceRepository, onStatus: (String) -> Unit,
+    content: @Composable (busy: Boolean, open: () -> Unit, export: () -> Unit) -> Unit,
+) {
+    val text = uiStrings()
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
-    var expanded by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<FinanceSnapshot?>(null) }
 
@@ -63,21 +107,7 @@ fun BackupMenu(repository: FinanceRepository, onStatus: (String) -> Unit) {
     }
     val export = rememberBackupExport(repository, onStatus)
 
-    Box {
-        IconButton(onClick = { expanded = true }, enabled = !busy && !export.busy) {
-            Icon(painterResource(R.drawable.ic_backup_cloud), contentDescription = text(Strings.string.copy_importar_o_exportar_respaldo))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(text = { Text(text(Strings.string.copy_importar_respaldo)) }, onClick = {
-                expanded = false
-                open.launch(arrayOf("*/*"))
-            })
-            DropdownMenuItem(text = { Text(text(Strings.string.copy_exportar_respaldo)) }, onClick = {
-                expanded = false
-                export.open()
-            })
-        }
-    }
+    content(busy || export.busy, { if (!busy && !export.busy) open.launch(arrayOf("*/*")) }, export.open)
 
     pending?.let { data ->
         AlertDialog(
