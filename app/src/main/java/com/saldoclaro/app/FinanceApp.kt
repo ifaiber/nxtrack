@@ -77,6 +77,7 @@ internal fun FinanceApp(
     container: AppContainer, data: FinanceSnapshot, preferences: AppPreferences, version: String,
     reminder: SeriesOccurrence?, onReminderOpened: () -> Unit,
     onAddQuickExpenseTile: ((String) -> Unit)?,
+    onEnableAppLock: () -> Unit,
     onPreferences: (AppPreferences) -> Unit
 ) {
     val text = uiStrings()
@@ -91,6 +92,7 @@ internal fun FinanceApp(
     var reviewDay by rememberSaveable { mutableStateOf<Long?>(null) }
     val loadedRecurrence by finance.recurrence.collectAsStateWithLifecycle(initialValue = null)
     val recurrence = loadedRecurrence ?: RecurringState()
+    var screenLock by remember { mutableStateOf(context.hasScreenLock()) }
     var calendarDay by remember { mutableStateOf(LocalDate.now()) }
     val liquidity = remember(data, loadedRecurrence, preferences.monthCycle, calendarDay) {
         loadedRecurrence?.let { data.liquidityProjection(it, preferences.monthCycle, calendarDay) }
@@ -213,6 +215,7 @@ internal fun FinanceApp(
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         calendarDay = LocalDate.now()
+        screenLock = context.hasScreenLock()
         notifications.refresh()
         change { RecurringReminders.refresh(context, finance, container.preferences) }
     }
@@ -471,6 +474,7 @@ internal fun FinanceApp(
                         },
                         enableRecurringInAndroid = notifications.enableRecurring,
                         enableLiquidityInAndroid = notifications.enableLiquidity,
+                        enableAppLock = onEnableAppLock.takeIf { screenLock },
                     )
                 }
             }

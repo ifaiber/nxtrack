@@ -36,19 +36,34 @@ internal fun NotificationsPanel(
 }
 
 @Composable
+internal fun SecurityPanel(enabled: Boolean, enable: (() -> Unit)?, disable: () -> Unit) {
+    val text = uiStrings()
+    Panel {
+        PreferenceSwitch(text(Strings.string.security_app_lock), enabled, enabled || enable != null) {
+            if (it) enable?.invoke() else disable()
+        }
+        if (enable == null) {
+            Text(text(if (enabled) Strings.string.security_lock_removed else Strings.string.security_needs_screen_lock),
+                color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+        Text(text(Strings.string.security_app_lock_hint), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
 private fun AndroidNotificationAction(onClick: () -> Unit) {
     val text = uiStrings()
     TextButton(onClick = onClick) { Text(text(Strings.string.notification_enable_android)) }
 }
 
 @Composable
-private fun PreferenceSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun PreferenceSwitch(label: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Switch, onValueChange = onChange),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, enabled, Role.Switch, onChange),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = null)
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }

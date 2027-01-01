@@ -1,0 +1,9 @@
+<resources>
+    <string name="security_title">Seguridad</string>
+    <string name="security_app_lock">Bloquear con huella o clave del teléfono</string>
+    <string name="security_app_lock_hint">Pide la huella, el PIN, el patrón o la contraseña del teléfono al abrir la app y al volver después de un minuto, y la oculta en recientes y capturas. Las notificaciones siguen mostrando su contenido.</string>
+    <string name="security_needs_screen_lock">Configura un bloqueo de pantalla en el teléfono para activar esta opción.</string>
+    <string name="security_lock_removed">El teléfono ya no tiene bloqueo de pantalla, así que la app se abre sin pedirlo.</string>
+    <string name="security_enable_title">Confirma para activar el bloqueo</string>
+    <string name="security_unlock">Desbloquear</string>
+</resources>

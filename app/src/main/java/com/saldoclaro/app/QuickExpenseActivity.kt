@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Bundle
 import android.view.WindowManager
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.*
@@ -21,7 +20,7 @@ import com.saldoclaro.ui.uiStrings
 import com.saldoclaro.ui.R as Strings
 import kotlinx.coroutines.CancellationException
 
-internal class QuickExpenseActivity : ComponentActivity() {
+internal class QuickExpenseActivity : ProtectedActivity() {
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(localizedContext(newBase))
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,20 +42,22 @@ internal class QuickExpenseActivity : ComponentActivity() {
                         failed = true
                     }
                 }
-                Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.BottomCenter) {
-                    Surface(Modifier.padding(horizontal = 8.dp, vertical = 6.dp).widthIn(max = 460.dp).fillMaxWidth(),
-                        shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                        val snapshot = data
-                        if (snapshot == null || failed) {
-                            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                                FormHeader(text(Strings.string.quick_expense), ::finish)
-                                if (failed) Text(text(Strings.string.load_failed), Modifier.padding(16.dp))
-                                else CircularProgressIndicator(Modifier.padding(16.dp).size(28.dp))
-                            }
-                        } else {
-                            QuickExpenseForm(snapshot, preferences.currency, ::finish) { expense ->
-                                app.container.finance.movements.save(expense)
-                                Toast.makeText(this@QuickExpenseActivity, text(Strings.string.quick_expense_saved), Toast.LENGTH_SHORT).show()
+                LockGate(preferences.logoBackground) {
+                    Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.BottomCenter) {
+                        Surface(Modifier.padding(horizontal = 8.dp, vertical = 6.dp).widthIn(max = 460.dp).fillMaxWidth(),
+                            shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                            val snapshot = data
+                            if (snapshot == null || failed) {
+                                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    FormHeader(text(Strings.string.quick_expense), ::finish)
+                                    if (failed) Text(text(Strings.string.load_failed), Modifier.padding(16.dp))
+                                    else CircularProgressIndicator(Modifier.padding(16.dp).size(28.dp))
+                                }
+                            } else {
+                                QuickExpenseForm(snapshot, preferences.currency, ::finish) { expense ->
+                                    app.container.finance.movements.save(expense)
+                                    Toast.makeText(this@QuickExpenseActivity, text(Strings.string.quick_expense_saved), Toast.LENGTH_SHORT).show()
+                                }
                             }
                         }
                     }

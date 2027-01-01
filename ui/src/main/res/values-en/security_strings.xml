@@ -1,0 +1,9 @@
+<resources>
+    <string name="security_title">Security</string>
+    <string name="security_app_lock">Lock with fingerprint or phone passcode</string>
+    <string name="security_app_lock_hint">Asks for the phone’s fingerprint, PIN, pattern or password when the app opens and when you return after a minute, and hides it from recent apps and screenshots. Notifications still show their content.</string>
+    <string name="security_needs_screen_lock">Set up a screen lock on your phone to turn this on.</string>
+    <string name="security_lock_removed">Your phone no longer has a screen lock, so the app opens without asking.</string>
+    <string name="security_enable_title">Confirm to turn on the lock</string>
+    <string name="security_unlock">Unlock</string>
+</resources>

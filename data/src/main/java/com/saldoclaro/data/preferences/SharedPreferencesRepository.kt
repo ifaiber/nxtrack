@@ -22,6 +22,7 @@ class SharedPreferencesRepository(context: Context) : PreferencesRepository {
             movementView = MovementView.entries.find { it.name == storage.getString("movementView", null) }
                 ?: MovementView.LIST,
             notifications = readNotifications(),
+            appLock = storage.getBoolean("appLock", false),
             reportLayout = ReportLayout.fromStored(storage.getString("reportOrder", null), storage.getString("reportHidden", null)),
             smallExpenseThresholds = CurrencyCode.entries.associateWith { currency ->
                 val options = currency.smallExpenseThresholds()
@@ -47,6 +48,7 @@ class SharedPreferencesRepository(context: Context) : PreferencesRepository {
             .putString("language", value.language.name)
             .putInt("monthStartDay", value.monthCycle.startDay)
             .putString("movementView", value.movementView.name)
+            .putBoolean("appLock", value.appLock)
             .putBoolean(recurringReminderKey, value.notifications.recurringReminders)
             .putBoolean(liquidityAlertsKey, value.notifications.liquidityAlerts)
             .also { editor ->

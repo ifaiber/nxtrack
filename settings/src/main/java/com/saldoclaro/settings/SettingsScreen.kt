@@ -36,6 +36,7 @@ enum class SettingsSection(val title: Int, val icon: ImageVector? = null) {
     LANGUAGE(Strings.string.language, Icons.Default.Menu),
     NOTIFICATIONS(Strings.string.notification_settings, Icons.Default.Notifications),
     BACKUP(Strings.string.settings_backup),
+    SECURITY(Strings.string.security_title, Icons.Default.Lock),
     MONTH_CYCLE(Strings.string.month_cycle, Icons.Default.DateRange),
     MOVEMENTS(Strings.string.movement_view, Icons.AutoMirrored.Filled.List),
     SMALL_EXPENSES(Strings.string.report_small_settings, Icons.Default.Star),
@@ -53,7 +54,7 @@ fun SettingsScreen(value: AppPreferences, version: String, onBack: () -> Unit, o
     Page(text(Strings.string.settings_title), onBack = onBack) {
         val groups = listOf(
             listOf(SettingsSection.CURRENCY, SettingsSection.APPEARANCE, SettingsSection.LANGUAGE,
-                SettingsSection.NOTIFICATIONS, SettingsSection.BACKUP),
+                SettingsSection.NOTIFICATIONS, SettingsSection.BACKUP, SettingsSection.SECURITY),
             listOf(SettingsSection.MONTH_CYCLE, SettingsSection.MOVEMENTS, SettingsSection.SMALL_EXPENSES,
                 SettingsSection.ASSISTANT, SettingsSection.QUICK_EXPENSE),
             listOf(SettingsSection.ACCOUNTS, SettingsSection.BUDGETS, SettingsSection.ABOUT),
@@ -110,6 +111,8 @@ fun SettingsSectionScreen(
     section: SettingsSection, value: AppPreferences, version: String, onBack: () -> Unit,
     onChange: (AppPreferences) -> Unit, onAddQuickExpenseTile: (() -> Unit)?,
     enableRecurringInAndroid: (() -> Unit)?, enableLiquidityInAndroid: (() -> Unit)?,
+    /** Null when the phone has no screen lock, which the app lock relies on. */
+    enableAppLock: (() -> Unit)?,
 ) {
     val text = uiStrings()
     Page(text(section.title), onBack = onBack) {
@@ -155,6 +158,9 @@ fun SettingsSectionScreen(
             }
             SettingsSection.NOTIFICATIONS -> NotificationsPanel(value.notifications, { onChange(value.copy(notifications = it)) },
                 enableRecurringInAndroid, enableLiquidityInAndroid)
+            SettingsSection.SECURITY -> SecurityPanel(value.appLock, enableAppLock) {
+                onChange(value.copy(appLock = false))
+            }
             SettingsSection.QUICK_EXPENSE -> Panel {
                 if (onAddQuickExpenseTile == null) {
                     Text(text(Strings.string.quick_expense_tile_manual))

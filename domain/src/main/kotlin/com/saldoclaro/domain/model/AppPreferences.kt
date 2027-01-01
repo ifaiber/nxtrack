@@ -30,4 +30,5 @@ data class AppPreferences(
     val smallExpenseThresholds: Map<CurrencyCode, Long> = emptyMap(),
     val notifications: NotificationPreferences = NotificationPreferences(),
     val reportLayout: ReportLayout = ReportLayout(),
+    val appLock: Boolean = false,
 )

@@ -78,6 +78,16 @@ En **Opciones → Formato de moneda** puedes cambiar los separadores de miles y
 decimales, la posición del código de moneda y los ceros de los importes enteros.
 La app aplica la agrupación mientras escribes y guarda los valores en centavos.
 
+## Bloqueo de la app
+
+**Ajustes → Seguridad** permite pedir la huella o la clave del teléfono al abrir
+la app, incluido el registro rápido, y al volver después de un minuto en segundo
+plano. Está apagado por defecto y solo se activa tras autenticarse. Mientras
+está activo, la app no aparece en la vista de recientes ni en capturas. No hay
+PIN propio: si se quita el bloqueo de pantalla del teléfono, la app se abre sin
+pedirlo. No cifra la base de datos ni oculta el contenido de las
+notificaciones.
+
 ## Movimientos recurrentes
 
 Activa **Repetir cada mes** al guardar un movimiento nuevo. El registro inicial

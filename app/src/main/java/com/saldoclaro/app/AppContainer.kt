@@ -17,6 +17,7 @@ import com.saldoclaro.domain.usecase.FinanceUseCases
 
 /** Composition root: the only place that knows which implementation backs each domain port. */
 internal class AppContainer(private val context: Context) {
+    val appLock = AppLockState()
     val preferences: PreferencesRepository by lazy { SharedPreferencesRepository(context) }
     val finance by lazy { FinanceUseCases(openFinanceStore(context), JsonBackupCodec()) }
     val assistantConnection: AssistantConnection by lazy { AndroidAssistantConnection(context) }
