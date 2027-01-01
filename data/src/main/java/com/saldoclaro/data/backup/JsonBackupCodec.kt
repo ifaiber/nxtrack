@@ -17,7 +17,11 @@ class JsonBackupCodec : BackupCodec {
     override fun encode(data: FinanceSnapshot): String = gson.toJson(record(
         "format" to FORMAT,
         "version" to when {
-            data.accounts.any { it.statementDay != null } -> VERSION
+            data.movements.any { it.installments != null } ||
+                data.movementTemplates.any { it.movement.installments != null } ||
+                data.recurrence.rules.any { it.template.installments != null } ||
+                data.recurrence.pending.any { it.template.installments != null } -> VERSION
+            data.accounts.any { it.statementDay != null } -> 12
             data.accounts.any { it.goalMinor > 0L } -> 11
             data.movementTemplates.isNotEmpty() -> 10
             data.movements.any(Movement::isExternalTransfer) ||
@@ -136,7 +140,7 @@ class JsonBackupCodec : BackupCodec {
         record("id" to item.id, "type" to item.type.name, "accountId" to item.accountId,
             "amountMinor" to item.amountMinor, "destinationId" to item.destinationId, "receivedMinor" to item.receivedMinor,
             "externalRecipient" to item.externalRecipient, "category" to item.category, "subcategory" to item.subcategory, "minuteOfDay" to item.minuteOfDay,
-            "note" to item.note, "date" to LocalDate.ofEpochDay(item.day).toString(),
+            "note" to item.note, "date" to LocalDate.ofEpochDay(item.day).toString(), "installments" to item.installments,
             "seriesRuleId" to item.occurrence?.ruleId,
             "seriesDate" to item.occurrence?.let { LocalDate.ofEpochDay(it.scheduledDay).toString() })
 
@@ -147,7 +151,8 @@ class JsonBackupCodec : BackupCodec {
         category = optional("category")?.text(), subcategory = optional("subcategory")?.text(),
         minuteOfDay = optional("minuteOfDay")?.number(), note = required("note").text(),
         day = required("date").date(), occurrence = decodeOccurrence(),
-        externalRecipient = optional("externalRecipient")?.text()
+        externalRecipient = optional("externalRecipient")?.text(),
+        installments = optional("installments")?.number()
     )
 
     private fun JsonObject.decodeOccurrence(): SeriesOccurrence? {
@@ -224,7 +229,7 @@ class JsonBackupCodec : BackupCodec {
 
     private companion object {
         const val FORMAT = "saldo-claro"
-        const val VERSION = 12
+        const val VERSION = 13
     }
 }
 

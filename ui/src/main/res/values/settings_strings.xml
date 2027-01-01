@@ -19,4 +19,5 @@
     <string name="csv_received_amount">Importe recibido</string>
     <string name="csv_received_currency">Moneda recibida</string>
     <string name="csv_note">Nota</string>
+    <string name="csv_installments">Cuotas</string>
 </resources>

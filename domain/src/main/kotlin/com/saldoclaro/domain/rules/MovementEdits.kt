@@ -23,6 +23,9 @@ internal class MovementEdits(private val previous: Movement, private val edited:
             subcategory = if (routingChanged || categoryChanged) edited.subcategory else target.subcategory,
             minuteOfDay = if (previous.minuteOfDay != edited.minuteOfDay) edited.minuteOfDay else target.minuteOfDay,
             note = if (previous.note != edited.note) edited.note else target.note,
+            installments = if (routingChanged || previous.installments != edited.installments) {
+                edited.installments
+            } else target.installments,
         )
     }
 }

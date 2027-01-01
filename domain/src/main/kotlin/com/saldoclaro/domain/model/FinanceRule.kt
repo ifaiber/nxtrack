@@ -10,6 +10,8 @@ enum class FinanceRule(val message: String) {
     CREDIT_LIMIT("Revisa el límite de crédito."),
     SAVINGS_GOAL("Revisa la meta de ahorro y su fecha."),
     CARD_DATES("Define el día de corte y el de pago, o ninguno."),
+    INSTALLMENTS("Elige entre 1 y 48 cuotas."),
+    ACCOUNT_HAS_INSTALLMENTS("Esta tarjeta tiene compras a cuotas y se mantiene como crédito."),
     DETAILS_LENGTH("Escribe hasta 500 caracteres en detalles."),
     KEEP_CURRENCY("La moneda de una cuenta existente se conserva."),
     OPENING_BALANCE_RANGE("El ajuste excede el rango permitido para el saldo inicial."),

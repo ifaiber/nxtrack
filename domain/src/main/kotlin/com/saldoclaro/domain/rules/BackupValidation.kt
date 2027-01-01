@@ -90,6 +90,10 @@ fun FinanceSnapshot.validateBackup() {
         require(validAmount && (movement.minuteOfDay == null || movement.minuteOfDay in 0..1439)) {
             "Hay un movimiento con importe u hora inválidos."
         }
+        require(movement.installments.let { count ->
+            count == null || count in 2..MAX_INSTALLMENTS && movement.type == MovementType.EXPENSE &&
+                source.type == AccountType.CREDIT
+        }) { "Hay una compra a cuotas inválida en el respaldo." }
         if (movement.type == MovementType.TRANSFER) {
             val destination = accountById[movement.destinationId]
             require(movement.hasValidTransferDestination(source, destination, variable) &&

@@ -95,6 +95,51 @@ class CreditCardStatementTest {
         assertEquals(0L, statement("2027-01-20", account = card.copy(openingMinor = 200)).dueMinor)
     }
 
+    @Test fun installmentsAreBilledOnePerClosedStatement() {
+        val bought = purchase("2027-01-10", 100).copy(installments = 3)
+        fun result(today: String) = statement(today, bought).let { it.dueMinor to it.unbilledMinor }
+        assertEquals(0L to 100L, result("2027-01-15"))
+        assertEquals(33L to 67L, result("2027-01-16"))
+        assertEquals(66L to 34L, result("2027-02-16"))
+        // The last installment takes the remainder, and nothing is billed after it.
+        assertEquals(100L to 0L, result("2027-03-16"))
+        assertEquals(100L to 0L, result("2028-03-16"))
+    }
+
+    @Test fun payingEveryInstallmentAddsUpToThePurchase() {
+        val bought = purchase("2027-01-10", 100).copy(installments = 3)
+        val paid = arrayOf(payment("2027-01-20", 33), payment("2027-02-20", 33), payment("2027-03-20", 34))
+        val due = listOf("2027-01-16" to 0, "2027-02-16" to 1, "2027-03-16" to 2).map { (today, count) ->
+            statement(today, bought, *paid.copyOf(count).requireNoNulls()).dueMinor
+        }
+        assertEquals(listOf(33L, 33L, 34L), due)
+        val finished = statement("2027-04-16", bought, *paid)
+        assertEquals(Triple(0L, 0L, CardPaymentStatus.PAID),
+            Triple(finished.dueMinor, finished.unbilledMinor, finished.status))
+    }
+
+    @Test fun aPurchaseOnTheClosingDayStartsInThatStatement() {
+        val bought = purchase("2027-01-15", 90).copy(installments = 3)
+        assertEquals(30L to 60L, statement("2027-01-16", bought).let { it.dueMinor to it.unbilledMinor })
+    }
+
+    @Test fun severalPurchasesKeepTheirOwnSchedules() {
+        val result = statement("2027-02-20", purchase("2027-01-10", 120).copy(installments = 12),
+            purchase("2027-02-01", 60).copy(installments = 2), purchase("2027-02-10", 5), purchase("2027-02-18", 7))
+        // Billed: 20 of the first, 30 of the second and the whole third.
+        assertEquals(55L to 137L, result.dueMinor to result.unbilledMinor)
+    }
+
+    @Test fun installmentsPaidInAdvanceAreNoLongerOwed() {
+        val bought = purchase("2027-01-10", 90).copy(installments = 3)
+        val all = statement("2027-01-20", bought, payment("2027-01-18", 90))
+        assertEquals(0L to 0L, all.dueMinor to all.unbilledMinor)
+        val most = statement("2027-01-20", bought, payment("2027-01-18", 50))
+        assertEquals(0L to 40L, most.dueMinor to most.unbilledMinor)
+        // The advance covers the following installment too.
+        assertEquals(20L, statement("2027-02-20", bought, payment("2027-01-18", 40)).dueMinor)
+    }
+
     @Test fun otherAccountsAndCardsWithoutDaysHaveNoStatement() {
         val data = FinanceSnapshot(listOf(card, bank))
         assertNull(data.creditCardStatement(bank, date("2027-01-20")))

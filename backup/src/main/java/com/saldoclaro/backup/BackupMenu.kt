@@ -186,7 +186,7 @@ private fun rememberCsvExport(backups: BackupUseCases, onStatus: (String) -> Uni
                 Strings.string.csv_date, Strings.string.csv_time, Strings.string.csv_type, Strings.string.csv_account,
                 Strings.string.csv_currency, Strings.string.csv_amount, Strings.string.csv_category,
                 Strings.string.csv_subcategory, Strings.string.csv_destination, Strings.string.csv_received_amount,
-                Strings.string.csv_received_currency, Strings.string.csv_note,
+                Strings.string.csv_received_currency, Strings.string.csv_note, Strings.string.csv_installments,
             ).map { text(it) },
         ) { text.label(it) }
         val decimal = if (text.locale.language == "es") ',' else '.'

@@ -7,7 +7,7 @@ import java.util.Locale
 
 /**
  * Localized texts of the CSV file. [headers] follow the column order: date, time, type, account, currency, amount,
- * category, subcategory, destination, received amount, received currency and note.
+ * category, subcategory, destination, received amount, received currency, note and installments.
  */
 data class MovementCsvLabels(val headers: List<String>, val type: (MovementType) -> String)
 
@@ -58,6 +58,7 @@ fun FinanceSnapshot.movementsCsv(labels: MovementCsvLabels, decimal: Char): Stri
             movement.receivedMinor?.let(::amount).orEmpty(),
             destination?.takeIf { movement.receivedMinor != null }?.currency?.name.orEmpty(),
             text(movement.note),
+            movement.installments?.toString().orEmpty(),
         )))
     }
     return csv.toString()

@@ -119,6 +119,10 @@ internal class FakeFinanceStore : FinanceStore {
             }
         override suspend fun reconciliationNet(id: Long, throughDay: Long) = state.value.reconciliations.values
             .filter { it.accountId == id && it.day <= throughDay }.sumOf { it.statementMinor - it.recordedMinor }
+        override suspend fun hasInstallments(id: Long) = state.value.let { data ->
+            (data.movements.values + data.rules.values.map { it.template } + data.pending.values.map { it.template } +
+                data.templates.values.map { it.movement }).any { it.accountId == id && it.installments != null }
+        }
         override suspend fun latestReconciliation(id: Long) =
             state.value.sortedReconciliations.firstOrNull { it.accountId == id }
         override suspend fun addReconciliation(reconciliation: AccountReconciliation) {

@@ -77,6 +77,7 @@ internal class RoomFinanceStore(private val database: FinanceDatabase) : Finance
         override suspend fun latestReconciliation(id: Long) = dao.latestReconciliation(id)?.toDomain()
         override suspend fun addReconciliation(reconciliation: AccountReconciliation) =
             dao.insert(reconciliation.toEntity())
+        override suspend fun hasInstallments(id: Long) = dao.hasInstallments(id)
     }
 
     override val movements = object : MovementRepository {

@@ -25,6 +25,9 @@ interface AccountRepository {
     suspend fun reconciliationNet(id: Long, throughDay: Long): Long
     suspend fun latestReconciliation(id: Long): AccountReconciliation?
     suspend fun addReconciliation(reconciliation: AccountReconciliation)
+
+    /** Whether a movement, rule (even a deleted one), pending occurrence or template of [id] uses installments. */
+    suspend fun hasInstallments(id: Long): Boolean
 }
 
 interface MovementRepository {

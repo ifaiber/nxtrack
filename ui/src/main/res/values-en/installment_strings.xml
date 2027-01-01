@@ -1,0 +1,8 @@
+<resources>
+    <string name="installments_label">Installments</string>
+    <string name="installments_single">1 (single payment)</string>
+    <string name="installments_count">%1$d installments</string>
+    <string name="installments_hint">The whole purchase counts against the limit, balance, reports and budgets on its date. Only the estimated card payment is split across statements, without interest.</string>
+    <string name="error_installments">Choose between 1 and 48 installments.</string>
+    <string name="error_account_has_installments">This card has purchases in installments and stays a credit account.</string>
+</resources>

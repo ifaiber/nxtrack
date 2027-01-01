@@ -9,6 +9,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -88,6 +89,57 @@ class FinanceUseCasesTest {
 
         finance.accounts.save(stored.copy(type = AccountType.BANK))
         assertEquals(null to null, saved().statementDay to saved().paymentDay)
+    }
+
+    @Test fun installmentsOnlyStayOnCardExpensesAndKeepTheCardACard() = runBlocking {
+        val store = FakeFinanceStore()
+        val finance = prepare(store)
+        finance.accounts.save(Account(name = "Tarjeta", type = AccountType.CREDIT, currency = CurrencyCode.COP, openingMinor = 0))
+        val card = requireNotNull(store.accounts.find(2))
+        val purchase = expense(day(7, 1)).copy(accountId = card.id, installments = 6)
+        suspend fun stored() = store.snapshots.load().movements.sortedBy { it.id }
+
+        finance.movements.save(purchase)
+        finance.movements.save(purchase.copy(installments = 1))
+        finance.movements.save(purchase.copy(accountId = 1, installments = 99))
+        assertEquals(listOf(6, null, null), stored().map { it.installments })
+        assertRule(FinanceRule.INSTALLMENTS) { finance.movements.save(purchase.copy(installments = 49)) }
+        assertRule(FinanceRule.INSTALLMENTS) { finance.movements.save(purchase.copy(installments = 0)) }
+        // The balance takes the whole purchase once.
+        assertEquals(-2_000L, store.accounts.movementNet(card.id, day(7, 1)))
+
+        assertRule(FinanceRule.ACCOUNT_HAS_INSTALLMENTS) { finance.accounts.save(card.copy(type = AccountType.BANK)) }
+        val bought = stored().first()
+        finance.movements.delete(bought)
+        finance.accounts.save(card.copy(type = AccountType.BANK))
+        finance.movements.restoreDeleted(bought)
+        assertNull(stored().first().installments)
+    }
+
+    @Test fun templatesWithInstallmentsAlsoKeepTheCardACard() = runBlocking {
+        val store = FakeFinanceStore()
+        val finance = prepare(store)
+        finance.accounts.save(Account(name = "Tarjeta", type = AccountType.CREDIT, currency = CurrencyCode.COP, openingMinor = 0))
+        val card = requireNotNull(store.accounts.find(2))
+        finance.templates.save(MovementTemplate(name = "Nevera",
+            movement = expense(0).copy(accountId = card.id, installments = 12)))
+        assertRule(FinanceRule.ACCOUNT_HAS_INSTALLMENTS) { finance.accounts.save(card.copy(type = AccountType.BANK)) }
+    }
+
+    @Test fun seriesEditsCarryInstallments() = runBlocking {
+        val store = FakeFinanceStore()
+        val finance = prepare(store)
+        finance.accounts.save(Account(name = "Tarjeta", type = AccountType.CREDIT, currency = CurrencyCode.COP, openingMinor = 0))
+        finance.movements.save(expense(day(7, 1)).copy(accountId = 2, installments = 3),
+            RepeatSettings(RecurrenceMode.MANUAL))
+        suspend fun data() = store.snapshots.load()
+        assertEquals(3, data().recurrence.rules.single().template.installments)
+
+        finance.movements.edit(data().movements.single().copy(installments = 6), SeriesScope.THIS_AND_FUTURE)
+        assertEquals(6, data().recurrence.rules.single().template.installments)
+        // Moving the series to a bank account drops them.
+        finance.movements.edit(data().movements.single().copy(accountId = 1), SeriesScope.THIS_AND_FUTURE)
+        assertNull(data().recurrence.rules.single().template.installments)
     }
 
     @Test fun undoingADeletionRestoresTheSameSeriesOccurrenceOnlyOnce() = withFinance { finance ->

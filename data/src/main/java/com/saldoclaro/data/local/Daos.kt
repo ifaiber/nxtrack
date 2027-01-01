@@ -70,6 +70,14 @@ internal interface FinanceDao {
     """)
     suspend fun accountMovementNet(id: Long, throughDay: Long): Long
 
+    @Query("""
+        SELECT EXISTS(SELECT 1 FROM movements WHERE accountId = :id AND installments IS NOT NULL)
+            OR EXISTS(SELECT 1 FROM recurring_rules WHERE template_accountId = :id AND template_installments IS NOT NULL)
+            OR EXISTS(SELECT 1 FROM recurring_pending WHERE template_accountId = :id AND template_installments IS NOT NULL)
+            OR EXISTS(SELECT 1 FROM movement_templates WHERE details_accountId = :id AND details_installments IS NOT NULL)
+    """)
+    suspend fun hasInstallments(id: Long): Boolean
+
     @Query("SELECT * FROM account_reconciliations ORDER BY day DESC, id DESC")
     fun reconciliations(): Flow<List<AccountReconciliationEntity>>
 

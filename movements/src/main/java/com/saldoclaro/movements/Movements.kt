@@ -307,7 +307,8 @@ private fun MovementRow(
             Text(text.movementTitle(data, movement), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val subcategory = data.categoryPath(movement.subcategory).drop(1).joinToString(" › ") { it.name }.ifBlank { null }
             val accountLine = source.name + (destinationName?.let { " → $it" } ?: "")
-            Text(listOfNotNull(subcategory, accountLine).joinToString(" · "),
+            val installments = movement.installments?.let { text(Strings.string.installments_count, it) }
+            Text(listOfNotNull(subcategory, accountLine, installments).joinToString(" · "),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             if (movement.note.isNotBlank()) Text(movement.note, style = MaterialTheme.typography.bodySmall)
         }
@@ -384,6 +385,7 @@ fun MovementEditor(
     var received by rememberSaveable(original?.id) { mutableStateOf(original?.receivedMinor?.takeIf { it > 0 }?.let(::amountInput).orEmpty()) }
     var note by rememberSaveable(original?.id) { mutableStateOf(original?.note.orEmpty()) }
     var editingNote by rememberSaveable { mutableStateOf(false) }
+    var installments by rememberSaveable(original?.id) { mutableIntStateOf(original?.installments ?: 1) }
     var keypadField by rememberSaveable { mutableStateOf(if (!repeat && editingTemplate == null || focusAmount) AmountField.SOURCE else null) }
     var day by rememberSaveable(original?.id) { mutableLongStateOf(original?.day ?: initialDay ?: today()) }
     var minute by rememberSaveable(original?.id) {
@@ -398,6 +400,7 @@ fun MovementEditor(
     val destinations = accounts.filter { it.id != sourceId && (!it.archived || original?.id != 0L && it.id == original?.destinationId) }
     val destination = if (external) null else destinations.find { it.id == destinationId }
     val isTransfer = type == MovementType.TRANSFER
+    val billedInInstallments = type == MovementType.EXPENSE && source?.type == AccountType.CREDIT
     val crossCurrency = destination != null && source != null && source.currency != destination.currency
     val minor = remember(amount) { calculateAmount(amount)?.takeIf { it > 0L } }
     val receivedMinor = remember(received) { calculateAmount(received)?.takeIf { it > 0L } }
@@ -442,7 +445,8 @@ fun MovementEditor(
             externalRecipient = recipient.trim().takeIf { isTransfer && external && it.isNotEmpty() },
             category = if (isTransfer) null else category,
             subcategory = if (isTransfer) null else subcategory,
-            minuteOfDay = minute, note = note, day = day
+            minuteOfDay = minute, note = note, day = day,
+            installments = installments.takeIf { billedInInstallments && it > 1 },
         )
         when {
             editingTemplate != null && templateActions != null -> templateActions.save(
@@ -465,6 +469,7 @@ fun MovementEditor(
         amount = preset.amountMinor.takeUnless { template.amountUndefined }?.let(::amountInput).orEmpty()
         received = preset.receivedMinor?.let(::amountInput).orEmpty()
         note = preset.note
+        installments = preset.installments ?: 1
         keypadField = AmountField.SOURCE.takeIf { template.amountUndefined }
         templateRevision++
         showTemplates = false
@@ -557,6 +562,15 @@ fun MovementEditor(
                             selected = useKeypad && activeField == AmountField.SOURCE) {
                             focus.clearFocus()
                             keypadField = AmountField.SOURCE
+                        }
+                    }
+                    if (billedInInstallments) {
+                        val counts = remember { (1..MAX_INSTALLMENTS).toList() }
+                        Picker(text(Strings.string.installments_label), counts, installments, {
+                            if (it == 1) text(Strings.string.installments_single) else text(Strings.string.installments_count, it)
+                        }) { installments = it }
+                        if (installments > 1) {
+                            Text(text(Strings.string.installments_hint), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                     TextButton(onClick = {

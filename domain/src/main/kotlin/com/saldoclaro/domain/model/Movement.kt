@@ -16,11 +16,14 @@ data class Movement(
     val day: Long,
     val occurrence: SeriesOccurrence? = null,
     val externalRecipient: String? = null,
+    /** Number of card statements a credit purchase is billed in; null means one. */
+    val installments: Int? = null,
 ) {
     val isExternalTransfer: Boolean get() = type == MovementType.TRANSFER && destinationId == null
 }
 
 const val MAX_EXTERNAL_RECIPIENT_LENGTH = 80
+const val MAX_INSTALLMENTS = 48
 
 internal inline fun Movement.forEachAccountDelta(add: (accountId: Long, delta: Long) -> Unit) {
     add(accountId, if (type == MovementType.INCOME) amountMinor else -amountMinor)

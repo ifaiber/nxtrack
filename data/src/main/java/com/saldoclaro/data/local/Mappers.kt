@@ -80,6 +80,7 @@ internal fun MovementEntity.toDomain() = Movement(
     day = day,
     occurrence = occurrence?.toDomain(),
     externalRecipient = externalRecipient,
+    installments = installments,
 )
 
 internal fun Movement.toEntity() = MovementEntity(
@@ -96,6 +97,7 @@ internal fun Movement.toEntity() = MovementEntity(
     day = day,
     occurrence = occurrence?.toEntity(),
     externalRecipient = externalRecipient,
+    installments = installments,
 )
 
 internal fun BudgetEntity.toDomain() = Budget(

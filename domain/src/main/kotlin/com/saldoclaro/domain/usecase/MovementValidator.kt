@@ -18,7 +18,8 @@ internal class MovementValidator(private val store: FinanceStore) {
         return if (movement.type == MovementType.TRANSFER) {
             val destination = movement.destinationId?.let { store.accounts.find(it) }
             val transfer = movement.copy(category = null, subcategory = null, note = movement.note.trim(),
-                externalRecipient = movement.externalRecipient?.trim()?.takeUnless(String::isBlank))
+                externalRecipient = movement.externalRecipient?.trim()?.takeUnless(String::isBlank),
+                installments = null)
             requireRule(transfer.hasValidTransferDestination(source, destination), FinanceRule.TRANSFER_DESTINATION)
             requireRule(destination == null || !destination.archived || previous?.destinationId == destination.id, FinanceRule.ARCHIVED_DESTINATION)
             transfer
@@ -32,7 +33,13 @@ internal class MovementValidator(private val store: FinanceStore) {
                 requireRule(path.firstOrNull()?.id == id && path.lastOrNull()?.id == category.id &&
                     (previous?.subcategory == id || path.none(Category::archived)), FinanceRule.ACTIVE_SUBCATEGORY)
             }
-            movement.copy(destinationId = null, receivedMinor = null, externalRecipient = null, note = movement.note.trim())
+            // Only card purchases are billed in installments; one installment is the same as none.
+            val installments = movement.installments.takeIf {
+                movement.type == MovementType.EXPENSE && source.type == AccountType.CREDIT
+            }
+            requireRule(installments == null || installments in 1..MAX_INSTALLMENTS, FinanceRule.INSTALLMENTS)
+            movement.copy(destinationId = null, receivedMinor = null, externalRecipient = null, note = movement.note.trim(),
+                installments = installments?.takeIf { it > 1 })
         }
     }
 }

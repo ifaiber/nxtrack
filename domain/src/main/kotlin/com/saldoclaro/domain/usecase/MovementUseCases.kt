@@ -41,14 +41,15 @@ class MovementUseCases internal constructor(
      */
     suspend fun restoreDeleted(movement: Movement) = store.transactions.inTransaction {
         if (store.movements.find(movement.id) != null) return@inTransaction
-        requireRuleNotNull(store.accounts.find(movement.accountId), FinanceRule.MISSING_ACCOUNT)
+        val source = requireRuleNotNull(store.accounts.find(movement.accountId), FinanceRule.MISSING_ACCOUNT)
         movement.destinationId?.let { requireRuleNotNull(store.accounts.find(it), FinanceRule.MISSING_ACCOUNT) }
         listOfNotNull(movement.category, movement.subcategory).forEach {
             requireRuleNotNull(store.categories.find(it), FinanceRule.ACTIVE_CATEGORY)
         }
         // Deleted rules are kept, so a missing one means the data was replaced in the meantime.
         movement.occurrence?.let { requireRuleNotNull(store.recurrences.findRule(it.ruleId), FinanceRule.MISSING_RULE) }
-        store.movements.insert(movement)
+        // The card may have stopped being one after the deletion, when nothing used its installments anymore.
+        store.movements.insert(movement.copy(installments = movement.installments.takeIf { source.type == AccountType.CREDIT }))
     }
 
     suspend fun delete(movement: Movement, scope: SeriesScope = SeriesScope.SINGLE) = store.transactions.inTransaction {

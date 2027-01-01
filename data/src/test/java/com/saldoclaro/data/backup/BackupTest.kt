@@ -143,12 +143,52 @@ class BackupTest {
         }
     }
 
+    private val card = Account(1, "Tarjeta", AccountType.CREDIT, CurrencyCode.COP, 0)
+    private val food = Category("c", "Comida", MovementType.EXPENSE, CategoryIcon.FOOD)
+    private val purchase = Movement(1, MovementType.EXPENSE, 1, 900, category = "c", day = 20_000, installments = 12)
+
+    @Test fun installmentsUseVersionThirteenWhereverTheyAre() {
+        val base = FinanceSnapshot(accounts = listOf(card), categories = listOf(food))
+        val template = purchase.copy(id = 0, day = 0)
+        val rule = RecurringRule(1, purchase.copy(id = 0), 4, RecurrenceMode.MANUAL)
+        listOf(
+            base.copy(movements = listOf(purchase)),
+            base.copy(movementTemplates = listOf(MovementTemplate(1, "Cuotas", template))),
+            base.copy(recurrence = RecurringState(listOf(rule))),
+            base.copy(recurrence = RecurringState(listOf(rule.copy(template = rule.template.copy(installments = null,
+                day = 20_100))), listOf(PendingOccurrence(1, purchase.copy(id = 0))))),
+        ).forEach { data ->
+            val backup = codec.encode(data)
+            assertEquals(13, JsonParser.parseString(backup).asJsonObject["version"].asInt)
+            assertEquals(data, codec.decode(backup))
+        }
+        val single = codec.encode(base.copy(movements = listOf(purchase.copy(installments = null))))
+        assertFalse(single.contains("installments"))
+        assertEquals(5, JsonParser.parseString(single).asJsonObject["version"].asInt)
+    }
+
+    @Test fun invalidInstallmentsAreRejected() {
+        val data = FinanceSnapshot(accounts = listOf(card, card.copy(id = 2, type = AccountType.BANK)),
+            categories = listOf(food, food.copy(id = "i", type = MovementType.INCOME)))
+        listOf(
+            purchase.copy(installments = 1),
+            purchase.copy(installments = 49),
+            purchase.copy(accountId = 2),
+            purchase.copy(type = MovementType.INCOME, category = "i"),
+        ).forEach { invalid ->
+            assertThrows(IllegalArgumentException::class.java) {
+                data.copy(movements = listOf(invalid)).validateBackup()
+            }
+        }
+        data.copy(movements = listOf(purchase.copy(installments = 48))).validateBackup()
+    }
+
     @Test fun foreignFilesAndNewerVersionsAreReportedAsTypedRules() {
         assertEquals(FinanceRule.BACKUP_FORMAT, assertThrows(FinanceRuleException::class.java) {
             codec.decode("{\"format\":\"otro\",\"version\":1}")
         }.rule)
         assertEquals(FinanceRule.BACKUP_VERSION, assertThrows(FinanceRuleException::class.java) {
-            codec.decode("{\"format\":\"saldo-claro\",\"version\":13}")
+            codec.decode("{\"format\":\"saldo-claro\",\"version\":14}")
         }.rule)
     }
 }

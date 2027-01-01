@@ -1,0 +1,8 @@
+<resources>
+    <string name="installments_label">Cuotas</string>
+    <string name="installments_single">1 (pago único)</string>
+    <string name="installments_count">%1$d cuotas</string>
+    <string name="installments_hint">La compra completa ocupa cupo, saldo, informes y presupuestos en su fecha. Solo el pago estimado de la tarjeta se reparte entre los cortes, sin intereses.</string>
+    <string name="error_installments">Elige entre 1 y 48 cuotas.</string>
+    <string name="error_account_has_installments">Esta tarjeta tiene compras a cuotas y se mantiene como crédito.</string>
+</resources>

@@ -8,7 +8,7 @@ import org.junit.Test
 class MappersTest {
     private val movement = Movement(id = 7, type = MovementType.TRANSFER, accountId = 2, amountMinor = 300,
         destinationId = 3, receivedMinor = 400, category = "cat", subcategory = "sub", minuteOfDay = 61,
-        note = "nota", day = 20_000, occurrence = SeriesOccurrence(4, 19_999), externalRecipient = "tercero")
+        note = "nota", day = 20_000, occurrence = SeriesOccurrence(4, 19_999), externalRecipient = "tercero", installments = 6)
 
     @Test fun entitiesKeepEveryField() {
         val color = requireNotNull(HexIconColor.parse("#123456"))

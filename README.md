@@ -87,6 +87,13 @@ pendiente del último extracto; las compras del día de corte entran en él. Si 
 mes no tiene ese día se usa el último. No calcula intereses, pago mínimo ni
 cargos del banco, y no conoce los cambios de fecha por festivos.
 
+Al registrar un gasto con tarjeta puedes elegir de 1 a 48 cuotas. La compra
+completa ocupa cupo, saldo, informes y presupuestos en su fecha; solo el valor
+a pagar se reparte, una parte en cada corte, y la última recoge el resto de la
+división. El registro rápido y el asistente usan siempre una cuota. No se
+pueden adelantar ni refinanciar cuotas: un pago mayor que lo facturado reduce
+la deuda. Una tarjeta con compras a cuotas no puede cambiar de tipo.
+
 ## Formato de moneda
 
 En **Opciones → Formato de moneda** puedes cambiar los separadores de miles y

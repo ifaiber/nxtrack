@@ -111,6 +111,8 @@ private fun resourceFor(rule: FinanceRule): Int = when (rule) {
     FinanceRule.NAME_LENGTH -> R.string.error_name
     FinanceRule.SAVINGS_GOAL -> R.string.error_savings_goal
     FinanceRule.CARD_DATES -> R.string.error_card_dates
+    FinanceRule.INSTALLMENTS -> R.string.error_installments
+    FinanceRule.ACCOUNT_HAS_INSTALLMENTS -> R.string.error_account_has_installments
     FinanceRule.CREDIT_LIMIT -> R.string.error_credit
     FinanceRule.DETAILS_LENGTH -> R.string.error_details
     FinanceRule.KEEP_CURRENCY -> R.string.error_currency
