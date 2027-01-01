@@ -1,0 +1,15 @@
+<resources>
+    <string name="savings_goal_title">Savings goal</string>
+    <string name="savings_goal_none">No goal</string>
+    <string name="savings_goal_date">Target date</string>
+    <string name="savings_goal_no_date">No date</string>
+    <string name="savings_goal_remove_date">Remove date</string>
+    <string name="savings_goal_saved">Saved</string>
+    <string name="savings_goal_remaining">Remaining</string>
+    <string name="savings_goal_reached">Goal reached</string>
+    <string name="savings_goal_due">Due %1$s</string>
+    <string name="savings_goal_overdue">The date passed on %1$s</string>
+    <string name="savings_goal_monthly">Suggested monthly contribution</string>
+    <string name="savings_goal_negative">The goal must be zero or positive. Zero removes it.</string>
+    <string name="error_savings_goal">Check the savings goal and its date.</string>
+</resources>

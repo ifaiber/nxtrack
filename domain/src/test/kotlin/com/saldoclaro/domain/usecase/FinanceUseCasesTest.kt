@@ -49,6 +49,31 @@ class FinanceUseCasesTest {
         }
     }
 
+    @Test fun savingsGoalsAreValidatedAndClearedWhenTheyDoNotApply() = runBlocking {
+        val store = FakeFinanceStore()
+        var today = day(7, 10)
+        val finance = FinanceUseCases(store, UnusedBackupCodec, today = { today })
+        fun saved() = runBlocking { requireNotNull(store.accounts.find(1)) }
+        finance.accounts.save(Account(name = "Viaje", type = AccountType.SAVINGS, currency = CurrencyCode.COP,
+            openingMinor = 0, goalMinor = 500, goalDay = today))
+        assertEquals(500L to today, saved().goalMinor to saved().goalDay)
+
+        assertRule(FinanceRule.SAVINGS_GOAL) { finance.accounts.save(saved().copy(goalMinor = -1)) }
+        assertRule(FinanceRule.SAVINGS_GOAL) { finance.accounts.save(saved().copy(goalDay = today - 1)) }
+
+        // The stored date expires and the account stays editable; a different past date is still rejected.
+        today += 30
+        finance.accounts.save(saved().copy(name = "Vacaciones"))
+        assertEquals(day(7, 10), saved().goalDay)
+        assertRule(FinanceRule.SAVINGS_GOAL) { finance.accounts.save(saved().copy(goalDay = today - 1)) }
+
+        finance.accounts.save(saved().copy(goalMinor = 0))
+        assertEquals(0L to null, saved().goalMinor to saved().goalDay)
+        finance.accounts.save(saved().copy(goalMinor = 500, goalDay = today))
+        finance.accounts.save(saved().copy(type = AccountType.CREDIT))
+        assertEquals(0L to null, saved().goalMinor to saved().goalDay)
+    }
+
     @Test fun undoingADeletionRestoresTheSameSeriesOccurrenceOnlyOnce() = withFinance { finance ->
         finance.movements.save(expense(day(1, 31)), RepeatSettings(RecurrenceMode.AUTOMATIC))
         finance.recurrences.processDue(endOfDay(day(4, 30)))

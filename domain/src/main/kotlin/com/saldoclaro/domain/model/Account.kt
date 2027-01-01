@@ -13,6 +13,9 @@ data class Account(
     val details: String = "",
     val icon: IconGlyph? = null,
     val iconColor: IconBackground? = null,
+    /** Savings target in minor units; 0 means that the account has none. Credit accounts never have one. */
+    val goalMinor: Long = 0,
+    val goalDay: Long? = null,
 )
 
 data class AccountReconciliation(

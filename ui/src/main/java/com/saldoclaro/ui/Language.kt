@@ -109,6 +109,7 @@ fun UiStrings.errorMessage(error: Throwable, fallback: String): String {
 private fun resourceFor(rule: FinanceRule): Int = when (rule) {
     FinanceRule.MISSING_ACCOUNT -> R.string.error_missing_account
     FinanceRule.NAME_LENGTH -> R.string.error_name
+    FinanceRule.SAVINGS_GOAL -> R.string.error_savings_goal
     FinanceRule.CREDIT_LIMIT -> R.string.error_credit
     FinanceRule.DETAILS_LENGTH -> R.string.error_details
     FinanceRule.KEEP_CURRENCY -> R.string.error_currency

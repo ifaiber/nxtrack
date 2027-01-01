@@ -1,0 +1,15 @@
+<resources>
+    <string name="savings_goal_title">Meta de ahorro</string>
+    <string name="savings_goal_none">Sin meta</string>
+    <string name="savings_goal_date">Fecha objetivo</string>
+    <string name="savings_goal_no_date">Sin fecha</string>
+    <string name="savings_goal_remove_date">Quitar fecha</string>
+    <string name="savings_goal_saved">Ahorrado</string>
+    <string name="savings_goal_remaining">Faltante</string>
+    <string name="savings_goal_reached">Meta alcanzada</string>
+    <string name="savings_goal_due">Para el %1$s</string>
+    <string name="savings_goal_overdue">La fecha venció el %1$s</string>
+    <string name="savings_goal_monthly">Aporte sugerido al mes</string>
+    <string name="savings_goal_negative">La meta debe ser cero o positiva. Con cero se quita.</string>
+    <string name="error_savings_goal">Revisa la meta de ahorro y su fecha.</string>
+</resources>

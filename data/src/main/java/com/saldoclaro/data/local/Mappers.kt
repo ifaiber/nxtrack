@@ -33,6 +33,8 @@ internal fun AccountEntity.toDomain() = Account(
     details = details,
     icon = icon,
     iconColor = iconColor,
+    goalMinor = goalMinor,
+    goalDay = goalDay,
 )
 
 internal fun Account.toEntity() = AccountEntity(
@@ -46,6 +48,8 @@ internal fun Account.toEntity() = AccountEntity(
     details = details,
     icon = icon,
     iconColor = iconColor,
+    goalMinor = goalMinor,
+    goalDay = goalDay,
 )
 
 internal fun SeriesOccurrenceEntity.toDomain() = SeriesOccurrence(

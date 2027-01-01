@@ -50,7 +50,7 @@ dominio, que es Kotlin puro y no conoce Android, Room ni Gson.
 | `data` | Room, respaldo JSON, preferencias, clientes de IA y claves cifradas. |
 | `ui` | Componentes de formulario y presentación compartidos. |
 | `home` | Saldos activos, resumen del mes y gráfica por categoría. |
-| `accounts` | Editor de cuentas regulares o de crédito, teclado de saldos, cupo y notas. |
+| `accounts` | Editor de cuentas regulares o de crédito, teclado de saldos, cupo, metas de ahorro y notas. |
 | `movements` | Registro rápido, búsqueda por texto o importe (por período o en todo el historial) historial agrupado por día, duplicar un movimiento y deshacer su borrado. |
 | `categories` | Edición y archivo de categorías y subcategorías. |
 | `reports` | Flujo diario, comparativo mensual y gráfica por categoría. |
@@ -71,6 +71,13 @@ moneda. Las categorías admiten varios niveles, y al elegir un padre en
 un presupuesto se incluyen sus descendientes. La migración mantiene los
 presupuestos anteriores como mensuales de calendario, con su categoría
 original y todas las cuentas de la misma moneda.
+
+## Metas de ahorro
+
+Una cuenta que no sea de crédito puede tener una meta y una fecha opcional. El
+avance es el saldo real de la cuenta; si hay fecha, la app sugiere cuánto
+aportar al mes. La sugerencia no crea movimientos: puedes programar el aporte
+como movimiento recurrente.
 
 ## Formato de moneda
 

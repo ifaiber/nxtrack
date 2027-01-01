@@ -36,7 +36,8 @@ private val keyRows = listOf(
 @Composable
 internal fun AccountAmountSheet(
     title: String, original: Long, currency: CurrencyCode, signed: Boolean,
-    onClose: () -> Unit, onApply: (Long) -> Unit
+    onClose: () -> Unit, negativeError: Int = Strings.string.copy_el_limite_de_credito_debe_ser_cero_o_positivo,
+    onApply: (Long) -> Unit
 ) {
     val text = uiStrings()
     val format = LocalMoneyFormat.current
@@ -102,7 +103,7 @@ internal fun AccountAmountSheet(
             error = text(Strings.string.copy_revisa_la_operacion_y_el_importe)
         } else if (amount < 0L) {
             error = if (signed) text(Strings.string.copy_usa_un_importe_positivo_y_elige_disponible_o_deuda)
-                else text(Strings.string.copy_el_limite_de_credito_debe_ser_cero_o_positivo)
+                else text(negativeError)
         } else {
             onApply(if (debt) -amount else amount)
         }

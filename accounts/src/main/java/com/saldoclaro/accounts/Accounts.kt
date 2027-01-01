@@ -22,6 +22,7 @@ import com.saldoclaro.ui.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun AccountsScreen(
@@ -100,6 +101,7 @@ fun AccountsScreen(
                     AmountRow(text(Strings.string.copy_cupo_disponible), money(available.coerceAtLeast(0L), account.currency))
                     if (available < 0L) AmountRow(text(Strings.string.copy_cupo_excedido), money(-available, account.currency), MaterialTheme.expenseColor)
                 }
+                savingsGoal(account, balance, LocalDate.now())?.let { SavingsGoalProgress(it, account.currency) }
                 if (projection != null) {
                     ProjectedBalance(projection, account.currency, requireNotNull(liquidity).closingDay)
                     LiquidityWarning(projection, account.currency, onEnableLiquidityAlerts)
@@ -122,7 +124,7 @@ fun AccountsScreen(
     }
 }
 
-private enum class AmountField { BALANCE, LIMIT }
+private enum class AmountField { BALANCE, LIMIT, GOAL }
 
 @Composable
 fun AccountEditor(
@@ -138,6 +140,9 @@ fun AccountEditor(
     var balanceOverride by rememberSaveable { mutableStateOf<Long?>(null) }
     var limit by rememberSaveable { mutableLongStateOf(account?.creditLimitMinor ?: 0L) }
     var details by rememberSaveable { mutableStateOf(account?.details.orEmpty()) }
+    var goal by rememberSaveable { mutableLongStateOf(account?.goalMinor ?: 0L) }
+    var goalDay by rememberSaveable { mutableStateOf(account?.goalDay) }
+    var choosingGoalDay by rememberSaveable { mutableStateOf(false) }
     var amountField by rememberSaveable { mutableStateOf<AmountField?>(null) }
     var icon by rememberSaveable { mutableStateOf(account?.icon) }
     var iconColor by rememberSaveable { mutableStateOf(account?.iconColor) }
@@ -166,7 +171,9 @@ fun AccountEditor(
                     id = account?.id ?: 0L, name = name, type = type, currency = currency,
                     openingMinor = account?.openingMinor ?: 0L, archived = account?.archived ?: false,
                     creditLimitMinor = if (credit) limit else 0L, details = details,
-                    icon = icon, iconColor = iconColor
+                    icon = icon, iconColor = iconColor,
+                    goalMinor = if (credit) 0L else goal,
+                    goalDay = goalDay.takeUnless { credit || goal == 0L }
                 ), balanceOverride)
                 onClose()
             } catch (cancelled: CancellationException) {
@@ -220,6 +227,29 @@ fun AccountEditor(
                 AmountRow(label, money(if (credit && available < 0L) -available else available, currency), accent)
             }
         }
+        if (!credit) {
+            Panel {
+                AmountButton(text(Strings.string.savings_goal_title),
+                    if (goal > 0L) money(goal, currency) else text(Strings.string.savings_goal_none)) {
+                    amountField = AmountField.GOAL
+                }
+                if (goal > 0L) {
+                    val date = remember(text.locale) { DateTimeFormatter.ofPattern("d MMM yyyy", text.locale) }
+                    AmountButton(text(Strings.string.savings_goal_date),
+                        goalDay?.let { date.format(LocalDate.ofEpochDay(it)) } ?: text(Strings.string.savings_goal_no_date)) {
+                        choosingGoalDay = true
+                    }
+                    if (goalDay != null) {
+                        TextButton(onClick = { goalDay = null; error = null }) {
+                            Text(text(Strings.string.savings_goal_remove_date))
+                        }
+                    }
+                    val preview = Account(name = name, type = type, currency = currency, openingMinor = 0L,
+                        goalMinor = goal, goalDay = goalDay)
+                    savingsGoal(preview, balance, LocalDate.now())?.let { SavingsGoalProgress(it, currency) }
+                }
+            }
+        }
         if (projection != null && closingDay != null) {
             Panel {
                 ProjectedBalance(projection, currency, closingDay)
@@ -239,17 +269,39 @@ fun AccountEditor(
         }
     }
 
+    if (choosingGoalDay) {
+        DateSelectDialog(goalDay ?: today(), { choosingGoalDay = false }, title = text(Strings.string.savings_goal_date),
+            earliestDay = today()) {
+            goalDay = it
+            choosingGoalDay = false
+            error = null
+        }
+    }
+
     amountField?.let { field ->
         key(field) {
             val signed = field == AmountField.BALANCE
             AccountAmountSheet(
-                title = if (signed) text(Strings.string.copy_saldo_actual) else text(Strings.string.copy_limite_de_credito),
-                original = if (signed) balance else limit,
+                title = text(when (field) {
+                    AmountField.BALANCE -> Strings.string.copy_saldo_actual
+                    AmountField.LIMIT -> Strings.string.copy_limite_de_credito
+                    AmountField.GOAL -> Strings.string.savings_goal_title
+                }),
+                original = when (field) {
+                    AmountField.BALANCE -> balance
+                    AmountField.LIMIT -> limit
+                    AmountField.GOAL -> goal
+                },
                 currency = currency, signed = signed,
-                onClose = { amountField = null }
+                onClose = { amountField = null },
+                negativeError = if (field == AmountField.GOAL) Strings.string.savings_goal_negative
+                    else Strings.string.copy_el_limite_de_credito_debe_ser_cero_o_positivo,
             ) {
-                if (signed && it != balance) balanceOverride = it
-                if (!signed) limit = it
+                when (field) {
+                    AmountField.BALANCE -> if (it != balance) balanceOverride = it
+                    AmountField.LIMIT -> limit = it
+                    AmountField.GOAL -> goal = it
+                }
                 amountField = null
                 error = null
             }

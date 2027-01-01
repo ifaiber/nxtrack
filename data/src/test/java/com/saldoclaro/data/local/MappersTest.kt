@@ -15,7 +15,7 @@ class MappersTest {
         val category = Category("id", "nombre", MovementType.INCOME, CategoryIcon.CAR, "padre", true, color)
         assertEquals(category, category.toEntity().toDomain())
         val account = Account(1, "cuenta", AccountType.CREDIT, CurrencyCode.USD, -5, true, 10, "detalle",
-            CategoryIcon.CARD, IconColor.AMBER)
+            CategoryIcon.CARD, IconColor.AMBER, 500, 20_500)
         assertEquals(account, account.toEntity().toDomain())
         assertEquals(movement, movement.toEntity().toDomain())
         val budget = Budget(1, "presupuesto", CurrencyCode.USD, 9, setOf("1"), setOf("a"), 100, 3,

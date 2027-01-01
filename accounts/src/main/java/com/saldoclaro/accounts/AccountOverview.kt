@@ -86,6 +86,9 @@ fun AccountOverview(
                     Text(account.name, style = MaterialTheme.typography.headlineSmall)
                 }
             }
+            savingsGoal(account, data.balanceAt(account, day), today)?.let { goal ->
+                item { SavingsGoalProgress(goal, account.currency) }
+            }
             item {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     BalancePeriod.entries.forEachIndexed { index, option ->

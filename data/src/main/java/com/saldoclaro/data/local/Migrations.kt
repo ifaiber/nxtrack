@@ -213,6 +213,13 @@ internal val migration16To17 = object : Migration(16, 17) {
     }
 }
 
+internal val migration17To18 = object : Migration(17, 18) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE accounts ADD COLUMN goalMinor INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE accounts ADD COLUMN goalDay INTEGER")
+    }
+}
+
 // Frozen copy of the categories seeded by the 1 to 2 migration: id, name, type, icon and parent.
 private val initialCategories = listOf(
     listOf("FOOD", "Alimentación", "EXPENSE", "FOOD", null),
@@ -238,4 +245,4 @@ private fun seedCategories(db: SupportSQLiteDatabase) {
 
 internal val migrations = arrayOf(migration1To2, migration2To3, migration3To4, migration4To5, migration5To6, migration6To7, migration7To8, migration8To9,
     migration9To10, migration10To11, migration11To12, migration12To13, migration13To14, migration14To15, migration15To16,
-    migration16To17)
+    migration16To17, migration17To18)

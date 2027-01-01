@@ -3,6 +3,7 @@ package com.saldoclaro.domain.usecase
 import com.saldoclaro.domain.model.*
 import com.saldoclaro.domain.repository.FinanceStore
 import com.saldoclaro.domain.rules.firstReconciliationDay
+import com.saldoclaro.domain.rules.goalDays
 import com.saldoclaro.domain.rules.openingForCurrentBalance
 import com.saldoclaro.domain.rules.reconciliationDifference
 
@@ -26,7 +27,14 @@ class AccountUseCases internal constructor(
             openingForCurrentBalance(currentBalance, net)
         }
         requireRule(opening in -MAX_MINOR..MAX_MINOR, FinanceRule.OPENING_BALANCE_RANGE)
+        requireRule(account.goalMinor in 0..MAX_MINOR, FinanceRule.SAVINGS_GOAL)
+        val hasGoal = account.goalMinor > 0 && account.type != AccountType.CREDIT
+        val goalDay = account.goalDay.takeIf { hasGoal }
+        // A date that was already stored may be in the past; a new one may not.
+        requireRule(goalDay == null || goalDay == previous?.goalDay ||
+            goalDay >= today() && goalDay in goalDays, FinanceRule.SAVINGS_GOAL)
         accounts.save(account.copy(name = name, openingMinor = opening,
+            goalMinor = if (hasGoal) account.goalMinor else 0, goalDay = goalDay,
             creditLimitMinor = if (account.type == AccountType.CREDIT) account.creditLimitMinor else 0,
             details = account.details.trim(), archived = previous?.archived ?: account.archived))
     }

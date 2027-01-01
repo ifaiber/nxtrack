@@ -35,6 +35,11 @@ fun FinanceSnapshot.validateBackup() {
             (it.type == AccountType.CREDIT || it.creditLimitMinor == 0L) }) {
         "El respaldo contiene cuentas inválidas."
     }
+    require(accounts.all { it.goalMinor in 0..MAX_MINOR &&
+            (it.goalMinor == 0L || it.type != AccountType.CREDIT) &&
+            it.goalDay.let { day -> day == null || it.goalMinor > 0L && day in goalDays } }) {
+        "El respaldo contiene metas de ahorro inválidas."
+    }
     validateIds(reconciliations.map(AccountReconciliation::id))
     require(reconciliations.all {
         it.accountId in accountById && it.day in firstReconciliationDay..LocalDate.of(9999, 12, 31).toEpochDay() &&

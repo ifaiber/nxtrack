@@ -79,12 +79,48 @@ class BackupTest {
         assertEquals(CategoryIcon.FOOD, legacy.categories.single().icon)
     }
 
+    @Test fun savingsGoalsUseVersionElevenAndAreOmittedWithoutOne() {
+        val plain = Account(1, "Cuenta", AccountType.BANK, CurrencyCode.COP, 0)
+        // The date may already have passed when the backup is read.
+        val data = FinanceSnapshot(accounts = listOf(plain.copy(goalMinor = 500_000, goalDay = 10_000),
+            Account(2, "Viaje", AccountType.SAVINGS, CurrencyCode.USD, 0, goalMinor = 1),
+            plain.copy(id = 3)))
+        val backup = JsonParser.parseString(codec.encode(data)).asJsonObject
+        assertEquals(11, backup["version"].asInt)
+        val rows = backup.getAsJsonArray("accounts").map { it.asJsonObject }
+        assertEquals("1997-05-19", rows[0]["goalDate"].asString)
+        assertFalse(rows[1].has("goalDate"))
+        assertFalse(rows[2].has("goalMinor") || rows[2].has("goalDate"))
+        assertEquals(data, codec.decode(backup.toString()))
+
+        val without = FinanceSnapshot(accounts = listOf(plain))
+        assertEquals(5, JsonParser.parseString(codec.encode(without)).asJsonObject["version"].asInt)
+        val templates = without.copy(movementTemplates = listOf(MovementTemplate(1, "Café",
+            Movement(type = MovementType.EXPENSE, accountId = 1, amountMinor = 100, category = "c", day = 0))),
+            categories = listOf(Category("c", "Comida", MovementType.EXPENSE, CategoryIcon.FOOD)))
+        assertEquals(10, JsonParser.parseString(codec.encode(templates)).asJsonObject["version"].asInt)
+    }
+
+    @Test fun invalidSavingsGoalsAreRejected() {
+        val account = Account(1, "Cuenta", AccountType.BANK, CurrencyCode.COP, 0)
+        listOf(
+            account.copy(goalMinor = -1),
+            account.copy(goalMinor = 100_000_000_000_000_001),
+            account.copy(goalDay = 20_000),
+            account.copy(type = AccountType.CREDIT, goalMinor = 100),
+        ).forEach { invalid ->
+            assertThrows(IllegalArgumentException::class.java) {
+                FinanceSnapshot(accounts = listOf(invalid)).validateBackup()
+            }
+        }
+    }
+
     @Test fun foreignFilesAndNewerVersionsAreReportedAsTypedRules() {
         assertEquals(FinanceRule.BACKUP_FORMAT, assertThrows(FinanceRuleException::class.java) {
             codec.decode("{\"format\":\"otro\",\"version\":1}")
         }.rule)
         assertEquals(FinanceRule.BACKUP_VERSION, assertThrows(FinanceRuleException::class.java) {
-            codec.decode("{\"format\":\"saldo-claro\",\"version\":11}")
+            codec.decode("{\"format\":\"saldo-claro\",\"version\":12}")
         }.rule)
     }
 }
