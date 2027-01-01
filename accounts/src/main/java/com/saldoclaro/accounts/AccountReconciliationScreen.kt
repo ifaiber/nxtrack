@@ -173,7 +173,7 @@ internal fun AccountReconciliationScreen(
         choosingDate = false
     }
     if (choosingAmount) AccountAmountSheet(text(Strings.string.reconcile_statement_balance), amount ?: 0L,
-        account.currency, signed = true, onClose = { choosingAmount = false },
+        account.currency, signed = true, onClose = { choosingAmount = false }, loan = account.isLoan,
     ) {
         statement = it
         error = null

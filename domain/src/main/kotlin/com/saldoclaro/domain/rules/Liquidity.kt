@@ -101,7 +101,7 @@ fun FinanceSnapshot.liquidityProjection(
                 val delta = entry.amount
                 balance += delta
                 val available = if (account.type == AccountType.CREDIT) account.availableCredit(balance) else balance
-                if (hasKnownLimit && date < day + 7 && firstShortage == null && delta < 0 && available < 0) {
+                if (hasKnownLimit && !account.isLoan && date < day + 7 && firstShortage == null && delta < 0 && available < 0) {
                     firstShortage = LiquidityShortage(date, -available, entry.scheduledDay)
                 }
                 next = if (deltas.hasNext()) deltas.next() else null
@@ -111,7 +111,8 @@ fun FinanceSnapshot.liquidityProjection(
         }
         account.id to AccountProjection(current, closing, firstShortage, account.id in unknown, history, forecast)
     }
-    val totals = active.groupBy(Account::currency).mapValues { (_, items) ->
+    // A loan is not available money: it is projected on its own and never raises a shortage.
+    val totals = active.filterNot(Account::isLoan).groupBy(Account::currency).mapValues { (_, items) ->
         items.sumOf { byAccount.getValue(it.id).closingMinor }
     }
     return LiquidityProjection(window.end, byAccount, totals)

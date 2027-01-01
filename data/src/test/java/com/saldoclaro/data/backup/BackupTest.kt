@@ -183,12 +183,26 @@ class BackupTest {
         data.copy(movements = listOf(purchase.copy(installments = 48))).validateBackup()
     }
 
+    @Test fun loanAccountsUseVersionFourteen() {
+        val loan = Account(1, "Ana", AccountType.LOAN, CurrencyCode.COP, -200)
+        val data = FinanceSnapshot(accounts = listOf(loan, card.copy(id = 2)))
+        val backup = codec.encode(data)
+        assertEquals(14, JsonParser.parseString(backup).asJsonObject["version"].asInt)
+        assertEquals(data, codec.decode(backup))
+        listOf(loan.copy(goalMinor = 100), loan.copy(creditLimitMinor = 100),
+            loan.copy(statementDay = 15, paymentDay = 5)).forEach { invalid ->
+            assertThrows(IllegalArgumentException::class.java) {
+                FinanceSnapshot(accounts = listOf(invalid)).validateBackup()
+            }
+        }
+    }
+
     @Test fun foreignFilesAndNewerVersionsAreReportedAsTypedRules() {
         assertEquals(FinanceRule.BACKUP_FORMAT, assertThrows(FinanceRuleException::class.java) {
             codec.decode("{\"format\":\"otro\",\"version\":1}")
         }.rule)
         assertEquals(FinanceRule.BACKUP_VERSION, assertThrows(FinanceRuleException::class.java) {
-            codec.decode("{\"format\":\"saldo-claro\",\"version\":14}")
+            codec.decode("{\"format\":\"saldo-claro\",\"version\":15}")
         }.rule)
     }
 }

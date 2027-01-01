@@ -50,7 +50,7 @@ dominio, que es Kotlin puro y no conoce Android, Room ni Gson.
 | `data` | Room, respaldo JSON, preferencias, clientes de IA y claves cifradas. |
 | `ui` | Componentes de formulario y presentación compartidos. |
 | `home` | Saldos activos, resumen del mes y gráfica por categoría. |
-| `accounts` | Editor de cuentas regulares o de crédito, teclado de saldos, cupo, corte y pago de tarjetas, metas de ahorro y notas. |
+| `accounts` | Editor de cuentas regulares, de crédito y préstamos, teclado de saldos, cupo, corte y pago de tarjetas, metas de ahorro y notas. |
 | `movements` | Registro rápido, búsqueda por texto o importe (por período o en todo el historial) historial agrupado por día, duplicar un movimiento y deshacer su borrado. |
 | `categories` | Edición y archivo de categorías y subcategorías. |
 | `reports` | Flujo diario, comparativo mensual y gráfica por categoría. |
@@ -93,6 +93,18 @@ a pagar se reparte, una parte en cada corte, y la última recoge el resto de la
 división. El registro rápido y el asistente usan siempre una cuota. No se
 pueden adelantar ni refinanciar cuotas: un pago mayor que lo facturado reduce
 la deuda. Una tarjeta con compras a cuotas no puede cambiar de tipo.
+
+## Préstamos entre personas
+
+Una cuenta de tipo **Préstamo** representa lo que hay pendiente con una persona
+en una moneda: con saldo positivo te debe y con saldo negativo le debes. Desde
+su detalle, **Presté / pagué** y **Recibí** preparan la transferencia con otra
+cuenta, así que prestar no cuenta como gasto. Los préstamos no entran en el
+saldo total, la proyección ni las alertas de liquidez; Inicio muestra por
+separado lo que te deben y lo que debes. Un préstamo perdonado se registra como
+gasto desde esa cuenta. No calcula intereses ni vencimientos, y una cuenta
+existente no puede convertirse en préstamo ni dejar de serlo. Un respaldo con
+préstamos no se puede importar en versiones anteriores de la app.
 
 ## Formato de moneda
 

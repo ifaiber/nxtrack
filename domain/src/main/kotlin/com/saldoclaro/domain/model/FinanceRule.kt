@@ -14,6 +14,7 @@ enum class FinanceRule(val message: String) {
     ACCOUNT_HAS_INSTALLMENTS("Esta tarjeta tiene compras a cuotas y se mantiene como crédito."),
     DETAILS_LENGTH("Escribe hasta 500 caracteres en detalles."),
     KEEP_CURRENCY("La moneda de una cuenta existente se conserva."),
+    KEEP_LOAN_TYPE("Una cuenta existente no puede convertirse en préstamo ni dejar de serlo."),
     OPENING_BALANCE_RANGE("El ajuste excede el rango permitido para el saldo inicial."),
     CURRENT_BALANCE("Revisa el saldo actual."),
     RECONCILIATION_DATE("Revisa la fecha de conciliación."),

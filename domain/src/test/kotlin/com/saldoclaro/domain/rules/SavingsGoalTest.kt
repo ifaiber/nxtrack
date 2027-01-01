@@ -44,5 +44,6 @@ class SavingsGoalTest {
         val account = Account(1, "Meta", AccountType.BANK, CurrencyCode.COP, 0)
         assertNull(savingsGoal(account, 100, today))
         assertNull(savingsGoal(account.copy(type = AccountType.CREDIT, goalMinor = 100), 100, today))
+        assertNull(savingsGoal(account.copy(type = AccountType.LOAN, goalMinor = 100), 100, today))
     }
 }

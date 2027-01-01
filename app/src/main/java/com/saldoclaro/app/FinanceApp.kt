@@ -52,7 +52,9 @@ import com.saldoclaro.domain.model.today
 import com.saldoclaro.domain.model.RecurrenceMode
 import com.saldoclaro.domain.model.RepeatSettings
 import com.saldoclaro.domain.rules.liquidityProjection
+import com.saldoclaro.domain.rules.loanTransfer
 import java.time.LocalDate
+import java.time.LocalTime
 import com.saldoclaro.recurring.PendingTransactions
 import com.saldoclaro.recurring.RecurringScreen
 import com.saldoclaro.home.HomeScreen
@@ -107,6 +109,8 @@ internal fun FinanceApp(
     var addingRecurrence by rememberSaveable { mutableStateOf(false) }
     var selectedMovementDay by rememberSaveable(preferences.movementView) { mutableStateOf<Long?>(null) }
     var newMovementAccountId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var loanAccountId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var loanLent by rememberSaveable { mutableStateOf(true) }
     var newMovementDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var savingMovement by remember { mutableStateOf(false) }
     val messages = remember { SnackbarHostState() }
@@ -182,6 +186,11 @@ internal fun FinanceApp(
         }
     }
 
+    fun addLoanMovement(accountId: Long, lent: Boolean) {
+        loanAccountId = accountId
+        loanLent = lent
+    }
+
     fun review(pending: PendingOccurrence) {
         reviewing = pending.ruleId
         reviewDay = pending.template.day
@@ -195,6 +204,7 @@ internal fun FinanceApp(
             if (pending != null) {
                 addingMovement = false
                 addingRecurrence = false
+                loanAccountId = null
                 assistantDraft = null
                 assistantCreatedCategory = null
                 suggestedMovementId = null
@@ -330,6 +340,10 @@ internal fun FinanceApp(
                             overviewAccountId = null
                             addMovement(accountId = overviewAccount.id)
                         },
+                        onAddLoanMovement = { lent ->
+                            overviewAccountId = null
+                            addLoanMovement(overviewAccount.id, lent)
+                        },
                     )
                 }
             }
@@ -403,6 +417,7 @@ internal fun FinanceApp(
                     },
                     onEditMovement = { correctingId = it.id },
                     onDeleteMovement = { deletingId = it.id },
+                    onAddLoanMovement = ::addLoanMovement,
                     suggestAppearance = assistant.appearanceSuggester(),
                 )
                 movementAccountId?.let { accountId ->
@@ -584,6 +599,17 @@ internal fun FinanceApp(
                 }) { finance.recurrences.schedule(movement, repeat) }
             },
         )
+    }
+    loanAccountId?.let(data.accountById::get)?.let { loan ->
+        val close = { loanAccountId = null }
+        val draft = remember(loan.id, loanLent) {
+            val now = LocalTime.now()
+            data.loanTransfer(loan, loanLent, today(), now.hour * 60 + now.minute)
+        }
+        MovementEditor(data, draft, onClose = close, title = text(Strings.string.copy_registrar_movimiento),
+            saving = savingMovement) { movement ->
+            saveMovement(onSuccess = close) { finance.movements.save(movement) }
+        }
     }
     assistantDraft?.let { draft ->
         val close = { assistantDraft = null; assistantCreatedCategory = null }

@@ -1,6 +1,6 @@
 package com.saldoclaro.domain.model
 
-enum class AccountType(val label: String) { BANK("Banco"), CASH("Efectivo"), CREDIT("Tarjeta"), SAVINGS("Ahorros") }
+enum class AccountType(val label: String) { BANK("Banco"), CASH("Efectivo"), CREDIT("Tarjeta"), SAVINGS("Ahorros"), LOAN("Préstamo") }
 
 data class Account(
     val id: Long = 0,
@@ -21,6 +21,9 @@ data class Account(
     val paymentDay: Int? = null,
 )
 
+/** A loan with one person: a positive balance is owed to the user and a negative one is owed by the user. */
+val Account.isLoan: Boolean get() = type == AccountType.LOAN
+
 data class AccountReconciliation(
     val id: Long = 0,
     val accountId: Long,
@@ -39,4 +42,5 @@ val AccountType.defaultIcon: CategoryIcon
         AccountType.CASH -> CategoryIcon.CASH
         AccountType.CREDIT -> CategoryIcon.CARD
         AccountType.SAVINGS -> CategoryIcon.SAVINGS
+        AccountType.LOAN -> CategoryIcon.FAMILY
     }

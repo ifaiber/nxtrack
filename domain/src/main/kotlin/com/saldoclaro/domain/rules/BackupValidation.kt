@@ -36,7 +36,7 @@ fun FinanceSnapshot.validateBackup() {
         "El respaldo contiene cuentas inválidas."
     }
     require(accounts.all { it.goalMinor in 0..MAX_MINOR &&
-            (it.goalMinor == 0L || it.type != AccountType.CREDIT) &&
+            (it.goalMinor == 0L || it.type != AccountType.CREDIT && !it.isLoan) &&
             it.goalDay.let { day -> day == null || it.goalMinor > 0L && day in goalDays } }) {
         "El respaldo contiene metas de ahorro inválidas."
     }

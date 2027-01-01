@@ -1,6 +1,7 @@
 package com.saldoclaro.domain.usecase
 
 import com.saldoclaro.domain.model.*
+import com.saldoclaro.domain.rules.*
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -48,6 +49,47 @@ class FinanceUseCasesTest {
         assertRule(FinanceRule.CURRENT_BALANCE) {
             finance.accounts.save(finance.loadSnapshot().accounts.single(), currentBalance = Long.MAX_VALUE)
         }
+    }
+
+    @Test fun lendingMovesMoneyWithoutSpendingIt() = runBlocking {
+        val store = FakeFinanceStore()
+        val finance = prepare(store)
+        finance.accounts.save(Account(name = "Ana", type = AccountType.LOAN, currency = CurrencyCode.COP, openingMinor = 0))
+        val date = LocalDate.of(2026, 7, 1)
+        suspend fun data() = store.snapshots.load()
+        fun FinanceSnapshot.money(id: Long) = balance(accountById.getValue(id))
+
+        finance.movements.save(data().loanTransfer(data().accountById.getValue(2), true, date.toEpochDay(), null)
+            .copy(amountMinor = 100, receivedMinor = 100))
+        assertEquals(-100L to 100L, data().money(1) to data().money(2))
+        assertEquals(LoanTotals(owedToMeMinor = 100), data().loanTotals(date).getValue(CurrencyCode.COP))
+        assertEquals(DailyFlow(), data().movements.cashFlow())
+
+        // A partial repayment, and later more than what was owed: now the user owes.
+        finance.movements.save(data().loanTransfer(data().accountById.getValue(2), false, date.toEpochDay(), null)
+            .copy(amountMinor = 40, receivedMinor = 40))
+        assertEquals(LoanTotals(owedToMeMinor = 60), data().loanTotals(date).getValue(CurrencyCode.COP))
+        finance.movements.save(data().loanTransfer(data().accountById.getValue(2), false, date.toEpochDay(), null)
+            .copy(amountMinor = 90, receivedMinor = 90))
+        assertEquals(LoanTotals(iOweMinor = 30), data().loanTotals(date).getValue(CurrencyCode.COP))
+        assertEquals(DailyFlow(), data().movements.cashFlow())
+    }
+
+    @Test fun loansHaveNoCardOrGoalSettingsAndKeepTheirType() = runBlocking {
+        val store = FakeFinanceStore()
+        val finance = prepare(store)
+        finance.accounts.save(Account(name = "Ana", type = AccountType.LOAN, currency = CurrencyCode.COP, openingMinor = 0,
+            creditLimitMinor = 500, goalMinor = 500, goalDay = day(12, 1), statementDay = 15, paymentDay = 5))
+        val loan = requireNotNull(store.accounts.find(2))
+        assertEquals(listOf(0L, 0L), listOf(loan.creditLimitMinor, loan.goalMinor))
+        assertEquals(listOf(null, null, null), listOf(loan.goalDay, loan.statementDay?.toLong(), loan.paymentDay?.toLong()))
+        finance.accounts.save(loan.copy(name = "Ana María"))
+
+        val bank = requireNotNull(store.accounts.find(1))
+        listOf(AccountType.BANK, AccountType.CREDIT, AccountType.SAVINGS).forEach { type ->
+            assertRule(FinanceRule.KEEP_LOAN_TYPE) { finance.accounts.save(loan.copy(type = type)) }
+        }
+        assertRule(FinanceRule.KEEP_LOAN_TYPE) { finance.accounts.save(bank.copy(type = AccountType.LOAN)) }
     }
 
     @Test fun savingsGoalsAreValidatedAndClearedWhenTheyDoNotApply() = runBlocking {

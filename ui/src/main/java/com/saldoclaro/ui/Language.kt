@@ -23,6 +23,7 @@ fun UiStrings.label(value: AccountType): String = invoke(when (value) {
     AccountType.CASH -> R.string.copy_efectivo
     AccountType.CREDIT -> R.string.copy_tarjeta
     AccountType.SAVINGS -> R.string.copy_ahorros
+    AccountType.LOAN -> R.string.account_type_loan
 })
 
 fun UiStrings.label(value: MovementType): String = invoke(when (value) {
@@ -116,6 +117,7 @@ private fun resourceFor(rule: FinanceRule): Int = when (rule) {
     FinanceRule.CREDIT_LIMIT -> R.string.error_credit
     FinanceRule.DETAILS_LENGTH -> R.string.error_details
     FinanceRule.KEEP_CURRENCY -> R.string.error_currency
+    FinanceRule.KEEP_LOAN_TYPE -> R.string.error_keep_loan_type
     FinanceRule.OPENING_BALANCE_RANGE -> R.string.error_opening_balance
     FinanceRule.CURRENT_BALANCE -> R.string.error_balance
     FinanceRule.RECONCILIATION_DATE -> R.string.error_reconciliation_date

@@ -17,10 +17,11 @@ class JsonBackupCodec : BackupCodec {
     override fun encode(data: FinanceSnapshot): String = gson.toJson(record(
         "format" to FORMAT,
         "version" to when {
+            data.accounts.any(Account::isLoan) -> VERSION
             data.movements.any { it.installments != null } ||
                 data.movementTemplates.any { it.movement.installments != null } ||
                 data.recurrence.rules.any { it.template.installments != null } ||
-                data.recurrence.pending.any { it.template.installments != null } -> VERSION
+                data.recurrence.pending.any { it.template.installments != null } -> 13
             data.accounts.any { it.statementDay != null } -> 12
             data.accounts.any { it.goalMinor > 0L } -> 11
             data.movementTemplates.isNotEmpty() -> 10
@@ -229,7 +230,7 @@ class JsonBackupCodec : BackupCodec {
 
     private companion object {
         const val FORMAT = "saldo-claro"
-        const val VERSION = 13
+        const val VERSION = 14
     }
 }
 

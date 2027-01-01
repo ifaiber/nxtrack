@@ -31,6 +31,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
 import java.time.temporal.WeekFields
+import kotlin.math.absoluteValue
 
 private enum class BalancePeriod(val label: Int) {
     WEEK(Strings.string.repeat_unit_week), MONTH(Strings.string.repeat_unit_month),
@@ -42,6 +43,8 @@ private enum class BalancePeriod(val label: Int) {
 fun AccountOverview(
     data: FinanceSnapshot, account: Account, cycle: MonthCycle, today: LocalDate,
     onClose: () -> Unit, onEdit: () -> Unit, onAddMovement: () -> Unit,
+    /** Only for loans: true records money lent or paid to the person, false money received from them. */
+    onAddLoanMovement: (Boolean) -> Unit,
 ) {
     val text = uiStrings()
     var period by rememberSaveable(account.id) { mutableStateOf(BalancePeriod.MONTH) }
@@ -92,6 +95,16 @@ fun AccountOverview(
             savingsGoal(account, data.balanceAt(account, day), today)?.let { goal ->
                 item { SavingsGoalProgress(goal, account.currency) }
             }
+            if (account.isLoan && !account.archived) item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { onAddLoanMovement(true) }, modifier = Modifier.weight(1f)) {
+                        Text(text(Strings.string.loan_lend))
+                    }
+                    OutlinedButton(onClick = { onAddLoanMovement(false) }, modifier = Modifier.weight(1f)) {
+                        Text(text(Strings.string.loan_receive))
+                    }
+                }
+            }
             item {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     BalancePeriod.entries.forEachIndexed { index, option ->
@@ -111,7 +124,13 @@ fun AccountOverview(
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(money(points.last().minor, account.currency), style = MaterialTheme.typography.headlineSmall)
+                        val last = points.last().minor
+                        if (account.isLoan) {
+                            Text(text(if (last < 0L) Strings.string.loan_i_owe else Strings.string.loan_owes_me),
+                                style = MaterialTheme.typography.labelLarge)
+                        }
+                        Text(money(if (account.isLoan) last.absoluteValue else last, account.currency),
+                            style = MaterialTheme.typography.headlineSmall)
                         Text(
                             text(Strings.string.account_overview_change, signedMoney(change, account.currency)),
                             color = when {

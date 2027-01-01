@@ -173,6 +173,8 @@ fun AssistantScreen(
                 items(result.items, key = { "account-${it.account.id}" }) {
                     Panel {
                         AmountRow(it.account.name, money(it.balanceMinor, it.account.currency))
+                        if (it.account.isLoan) Text(text(if (it.balanceMinor < 0L) Strings.string.loan_i_owe
+                            else Strings.string.loan_owes_me), style = MaterialTheme.typography.bodySmall)
                         if (it.account.archived) Text(text(Strings.string.copy_archivada))
                     }
                 }

@@ -31,6 +31,8 @@ fun HomeScreen(
     val period = cycle.window(month)
     var chartCurrency by rememberSaveable(mainCurrency) { mutableStateOf(mainCurrency) }
     val active = remember(data.accounts) { data.accounts.filterNot(Account::archived) }
+    // Loans are not the user's money: they stay out of the total and of the account list.
+    val own = remember(active) { active.filterNot(Account::isLoan) }
     val currencies = remember(data.accounts, mainCurrency) {
         (data.accounts.map(Account::currency) + mainCurrency).distinct().sortedBy { it != mainCurrency }
     }
@@ -50,11 +52,19 @@ fun HomeScreen(
                         ) {
                             Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                                 Text(text(Strings.string.copy_saldo_neto_por_moneda), style = MaterialTheme.typography.labelLarge)
-                                if (active.isEmpty()) Text(text(Strings.string.copy_sin_cuentas_activas), style = MaterialTheme.typography.headlineSmall)
-                                active.groupBy(Account::currency).entries.sortedBy { it.key != mainCurrency }.forEach { (currency, accounts) ->
+                                if (own.isEmpty()) Text(text(Strings.string.copy_sin_cuentas_activas), style = MaterialTheme.typography.headlineSmall)
+                                own.groupBy(Account::currency).entries.sortedBy { it.key != mainCurrency }.forEach { (currency, accounts) ->
                                     Text(money(accounts.sumOf { liquidity?.byAccount?.get(it.id)?.currentMinor ?: data.balanceAt(it, today.toEpochDay()) }, currency), style = MaterialTheme.typography.headlineMedium)
                                     liquidity?.closingByCurrency?.get(currency)?.let { closing ->
                                         AmountRow(text(Strings.string.liquidity_projected), money(closing, currency))
+                                    }
+                                }
+                                data.loanTotals(today).entries.sortedBy { it.key != mainCurrency }.forEach { (currency, loans) ->
+                                    if (loans.owedToMeMinor != 0L) {
+                                        AmountRow(text(Strings.string.loan_owed_to_me_total), money(loans.owedToMeMinor, currency))
+                                    }
+                                    if (loans.iOweMinor != 0L) {
+                                        AmountRow(text(Strings.string.loan_i_owe_total), money(loans.iOweMinor, currency))
                                     }
                                 }
                             }
@@ -64,7 +74,7 @@ fun HomeScreen(
                         Panel {
                             PanelLink(text(Strings.string.copy_cuentas), text(if (active.isEmpty()) Strings.string.copy_crear_una_cuenta else Strings.string.copy_administrar_cuentas), onAccounts)
                             if (active.isEmpty()) Text(text(Strings.string.copy_agrega_una_cuenta_para_registrar_tus_movimientos))
-                            active.take(4).forEach { account ->
+                            own.take(4).forEach { account ->
                                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { onAccount(account.id) },
                                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically
                                 ) {

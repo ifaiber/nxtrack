@@ -37,7 +37,7 @@ private val keyRows = listOf(
 internal fun AccountAmountSheet(
     title: String, original: Long, currency: CurrencyCode, signed: Boolean,
     onClose: () -> Unit, negativeError: Int = Strings.string.copy_el_limite_de_credito_debe_ser_cero_o_positivo,
-    onApply: (Long) -> Unit
+    loan: Boolean = false, onApply: (Long) -> Unit
 ) {
     val text = uiStrings()
     val format = LocalMoneyFormat.current
@@ -102,7 +102,8 @@ internal fun AccountAmountSheet(
         if (amount == null) {
             error = text(Strings.string.copy_revisa_la_operacion_y_el_importe)
         } else if (amount < 0L) {
-            error = if (signed) text(Strings.string.copy_usa_un_importe_positivo_y_elige_disponible_o_deuda)
+            error = if (signed) text(if (loan) Strings.string.loan_sign_error
+                    else Strings.string.copy_usa_un_importe_positivo_y_elige_disponible_o_deuda)
                 else text(negativeError)
         } else {
             onApply(if (debt) -amount else amount)
@@ -125,7 +126,10 @@ internal fun AccountAmountSheet(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                     textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineLarge
                 )
-                if (signed) AccountChoice(text(Strings.string.copy_disponible), text(Strings.string.copy_deuda), debt) { debt = it }
+                if (signed) AccountChoice(
+                    text(if (loan) Strings.string.loan_owes_me else Strings.string.copy_disponible),
+                    text(if (loan) Strings.string.loan_i_owe else Strings.string.copy_deuda), debt,
+                ) { debt = it }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 keyRows.forEach { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

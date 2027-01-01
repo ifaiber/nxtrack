@@ -374,7 +374,7 @@ fun MovementEditor(
     val accounts = data.accounts
     var type by rememberSaveable(original?.id) { mutableStateOf(original?.type ?: MovementType.EXPENSE) }
     var sourceId by rememberSaveable(original?.id) {
-        mutableStateOf(original?.accountId ?: initialAccountId ?: accounts.firstOrNull { !it.archived }?.id)
+        mutableStateOf(original?.accountId ?: initialAccountId ?: data.defaultMovementAccount()?.id)
     }
     var destinationId by rememberSaveable(original?.id) { mutableStateOf(original?.destinationId) }
     var external by rememberSaveable(original?.id) { mutableStateOf(original?.isExternalTransfer == true) }

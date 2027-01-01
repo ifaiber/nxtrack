@@ -21,6 +21,7 @@ class AccountUseCases internal constructor(
         requireRule(account.details.length <= 500, FinanceRule.DETAILS_LENGTH)
         val previous = if (account.id == 0L) null else requireRuleNotNull(accounts.find(account.id), FinanceRule.MISSING_ACCOUNT)
         requireRule(previous == null || previous.currency == account.currency, FinanceRule.KEEP_CURRENCY)
+        requireRule(previous == null || previous.isLoan == account.isLoan, FinanceRule.KEEP_LOAN_TYPE)
         requireRule(previous?.type != AccountType.CREDIT || account.type == AccountType.CREDIT ||
             !accounts.hasInstallments(previous.id), FinanceRule.ACCOUNT_HAS_INSTALLMENTS)
         val opening = if (currentBalance == null) {
@@ -31,7 +32,7 @@ class AccountUseCases internal constructor(
         }
         requireRule(opening in -MAX_MINOR..MAX_MINOR, FinanceRule.OPENING_BALANCE_RANGE)
         requireRule(account.goalMinor in 0..MAX_MINOR, FinanceRule.SAVINGS_GOAL)
-        val hasGoal = account.goalMinor > 0 && account.type != AccountType.CREDIT
+        val hasGoal = account.goalMinor > 0 && account.type != AccountType.CREDIT && !account.isLoan
         val goalDay = account.goalDay.takeIf { hasGoal }
         // A date that was already stored may be in the past; a new one may not.
         requireRule(goalDay == null || goalDay == previous?.goalDay ||

@@ -23,7 +23,7 @@ data class SavingsGoalProgress(
 /** Progress of [account] towards its goal with the [balance] it has [today], or null without a goal. */
 fun savingsGoal(account: Account, balance: Long, today: LocalDate): SavingsGoalProgress? {
     val goal = account.goalMinor
-    if (goal <= 0L || account.type == AccountType.CREDIT) return null
+    if (goal <= 0L || account.type == AccountType.CREDIT || account.isLoan) return null
     val saved = balance.coerceAtLeast(0L)
     val remaining = (goal - saved).coerceAtLeast(0L)
     val reached = remaining == 0L

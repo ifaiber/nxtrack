@@ -1,0 +1,13 @@
+<resources>
+    <string name="account_type_loan">Préstamo</string>
+    <string name="loan_group">Préstamos</string>
+    <string name="loan_owes_me">Me debe</string>
+    <string name="loan_i_owe">Le debo</string>
+    <string name="loan_owed_to_me_total">Te deben</string>
+    <string name="loan_i_owe_total">Debes</string>
+    <string name="loan_lend">Presté / pagué</string>
+    <string name="loan_receive">Recibí</string>
+    <string name="loan_help">Crea una cuenta por persona y moneda. Deja el saldo en cero si el dinero sale o entra ahora y regístralo desde el detalle de la cuenta.</string>
+    <string name="loan_sign_error">Usa un importe positivo y elige si te debe o le debes.</string>
+    <string name="error_keep_loan_type">Una cuenta existente no puede convertirse en préstamo ni dejar de serlo.</string>
+</resources>

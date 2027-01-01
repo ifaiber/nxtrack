@@ -1,0 +1,13 @@
+<resources>
+    <string name="account_type_loan">Loan</string>
+    <string name="loan_group">Loans</string>
+    <string name="loan_owes_me">Owes me</string>
+    <string name="loan_i_owe">I owe</string>
+    <string name="loan_owed_to_me_total">Owed to you</string>
+    <string name="loan_i_owe_total">You owe</string>
+    <string name="loan_lend">Lent / paid</string>
+    <string name="loan_receive">Received</string>
+    <string name="loan_help">Create one account per person and currency. Leave the balance at zero if the money moves now and record it from the account details.</string>
+    <string name="loan_sign_error">Use a positive amount and choose whether they owe you or you owe them.</string>
+    <string name="error_keep_loan_type">An existing account cannot become a loan or stop being one.</string>
+</resources>

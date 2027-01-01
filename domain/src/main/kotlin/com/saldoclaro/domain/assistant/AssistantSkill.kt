@@ -184,7 +184,9 @@ object AssistantSkill {
         val accounts = data.accounts.filter { !it.archived && (proposal.currency == null || it.currency == proposal.currency) }
         if (data.accounts.none { !it.archived }) return AssistantResult.Clarify(AssistantIssue.NO_ACCOUNTS)
         if (accounts.isEmpty()) return AssistantResult.Clarify(AssistantIssue.ACCOUNT)
-        val account = if (proposal.account == null) accounts.singleOrNull() else accounts.named(proposal.account, Account::name)
+        // Without a named account only the user's own money is assumed; a loan has to be asked for.
+        val account = if (proposal.account == null) accounts.filterNot(Account::isLoan).singleOrNull()
+            else accounts.named(proposal.account, Account::name)
         val path = data.assistantCategoryPath(proposal.category, proposal.type)
         return AssistantResult.Draft(
             Movement(
