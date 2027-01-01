@@ -60,7 +60,9 @@ dominio, que es Kotlin puro y no conoce Android, Room ni Gson.
 | `backup` | Selector de archivos Android, confirmación y estado del respaldo. |
 | `assistant` | Conversación, configuración del asistente y lectura de imágenes. |
 
-Room exporta el esquema de la base de datos en `data/schemas`.
+Room exporta el esquema de la base de datos en `data/schemas`. `MigrationSchemaTest`
+ejecuta las migraciones en la JVM desde cada versión exportada y compara el resultado
+con el último esquema.
 
 Los movimientos guardan importes en unidades menores. Cada transferencia
 registra el importe de origen y el de destino en una operación. El resumen

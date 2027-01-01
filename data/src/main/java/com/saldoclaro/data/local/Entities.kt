@@ -8,7 +8,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.saldoclaro.domain.model.*
 
-// Table definitions of schema 16. Constructors have no defaults so that mappers must provide every column.
+// Table definitions of schema 17. Constructors have no defaults so that mappers must provide every column.
 
 @Entity(tableName = "categories", indices = [Index("parentId")])
 internal data class CategoryEntity(
@@ -106,18 +106,6 @@ internal data class PendingOccurrenceEntity(
     @Embedded(prefix = "template_") val template: MovementEntity,
     val reminderDay: Long?,
     @ColumnInfo(defaultValue = "0") val variableAmount: Boolean,
-)
-
-// Retained for schema compatibility with version 0.23.
-@Entity(tableName = "bank_drafts")
-internal data class BankDraftEntity(
-    @PrimaryKey val id: String,
-    val sourcePackage: String,
-    val receivedAt: Long,
-    val amountMinor: Long,
-    val currency: CurrencyCode,
-    val merchant: String?,
-    val resolved: Boolean,
 )
 
 @Entity(
