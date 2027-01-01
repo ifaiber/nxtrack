@@ -216,6 +216,7 @@ internal fun FinanceApp(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         calendarDay = LocalDate.now()
         screenLock = context.hasScreenLock()
+        AutoBackupService.schedule(context, container.autoBackups.state.value.folder != null)
         notifications.refresh()
         change { RecurringReminders.refresh(context, finance, container.preferences) }
     }
@@ -479,7 +480,10 @@ internal fun FinanceApp(
                 }
             }
             composable(Destination.SETTINGS_BACKUP.route) {
-                BackupScreen(finance.backups, onBack = { nav.popBackStack() }) { status ->
+                BackupScreen(finance.backups, container.autoBackups,
+                    onSchedule = { AutoBackupService.schedule(context, it) },
+                    onBack = { nav.popBackStack() },
+                ) { status ->
                     scope.launch { messages.showSnackbar(status) }
                 }
             }

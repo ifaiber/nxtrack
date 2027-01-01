@@ -57,7 +57,7 @@ dominio, que es Kotlin puro y no conoce Android, Room ni Gson.
 | `budgets` | Filtros por cuenta y ramas de categorías, períodos, gráfica acumulada e historial. |
 | `recurring` | Programaciones recurrentes y revisión de ocurrencias pendientes. |
 | `settings` | Moneda principal, tema, versión y preferencias locales. |
-| `backup` | Selector de archivos Android, confirmación y estado del respaldo, y exportación CSV. |
+| `backup` | Selector de archivos Android, confirmación y estado del respaldo, exportación CSV y copia automática. |
 | `assistant` | Conversación, configuración del asistente y lectura de imágenes. |
 
 Room exporta el esquema de la base de datos en `data/schemas`. `MigrationSchemaTest`
@@ -114,6 +114,13 @@ En **Ajustes → Copia de seguridad**, **Exportar movimientos (CSV)** crea una
 hoja de cálculo con todo el historial, sin las conciliaciones. Usa `;` y coma
 decimal en español, y `,` y punto decimal en inglés. No sirve para restaurar
 datos y el archivo no está cifrado.
+
+En la misma pantalla, **Copia automática** guarda el respaldo JSON en una
+carpeta que elijas, como máximo una vez al día y solo si los datos cambiaron, y
+conserva las 7 copias más recientes. Solo borra archivos con el nombre que ella
+misma genera (`<app>-auto-AAAAMMDD-HHMMSS.json`). Se importan con **Importar
+respaldo**. No están cifradas, Android decide la hora, y algunos proveedores en
+la nube no permiten elegir carpetas.
 
 El archivo de demostración incluye datos ficticios de septiembre a noviembre
 de 2026. Está disponible como recurso de prueba del módulo `data`.

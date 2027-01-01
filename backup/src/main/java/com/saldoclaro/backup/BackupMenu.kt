@@ -1,5 +1,6 @@
 package com.saldoclaro.backup
 
+import com.saldoclaro.domain.usecase.AutoBackupUseCases
 import com.saldoclaro.domain.usecase.BackupUseCases
 import com.saldoclaro.domain.rules.MovementCsvLabels
 import com.saldoclaro.domain.rules.movementsCsv
@@ -59,11 +60,15 @@ fun BackupMenu(backups: BackupUseCases, onStatus: (String) -> Unit) {
 }
 
 @Composable
-fun BackupScreen(backups: BackupUseCases, onBack: () -> Unit, onStatus: (String) -> Unit) {
+fun BackupScreen(
+    backups: BackupUseCases, autoBackups: AutoBackupUseCases, onSchedule: (enabled: Boolean) -> Unit,
+    onBack: () -> Unit, onStatus: (String) -> Unit,
+) {
     val text = uiStrings()
     val csv = rememberCsvExport(backups, onStatus)
+    val automatic = rememberAutoBackupActions(autoBackups, onSchedule, onStatus)
     BackupActions(backups, onStatus) { backupBusy, open, export ->
-        val busy = backupBusy || csv.busy
+        val busy = backupBusy || csv.busy || automatic.busy
         BackHandler(enabled = busy) {}
         Page(text(Strings.string.settings_backup), onBack = { if (!busy) onBack() }) {
             Panel {
@@ -75,6 +80,7 @@ fun BackupScreen(backups: BackupUseCases, onBack: () -> Unit, onStatus: (String)
                 Text(text(Strings.string.csv_export_hint), style = MaterialTheme.typography.bodyMedium)
                 OutlinedButton(onClick = csv.open, enabled = !busy) { Text(text(Strings.string.csv_export)) }
             }
+            AutoBackupPanel(automatic, enabled = !busy)
         }
     }
 }

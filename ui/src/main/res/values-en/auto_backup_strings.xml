@@ -1,0 +1,15 @@
+<resources>
+    <string name="auto_backup_title">Automatic backup</string>
+    <string name="auto_backup_hint">Saves at most one copy a day to the folder you choose, when the data changed, and keeps the 7 most recent. The file is not encrypted. To have a copy off your phone, choose a folder that syncs; do not share it between two phones.</string>
+    <string name="auto_backup_choose">Choose folder</string>
+    <string name="auto_backup_change">Change folder</string>
+    <string name="auto_backup_now">Back up now</string>
+    <string name="auto_backup_disable">Turn off</string>
+    <string name="auto_backup_folder">Folder: %1$s</string>
+    <string name="auto_backup_last">Last backup: %1$s</string>
+    <string name="auto_backup_none">There are no copies in this folder yet.</string>
+    <string name="auto_backup_saved">Backup saved</string>
+    <string name="auto_backup_no_data">There are no accounts to back up yet.</string>
+    <string name="auto_backup_folder_failed">The folder could not be accessed. Choose it again.</string>
+    <string name="auto_backup_write_failed">The latest copy could not be saved. Earlier copies are kept.</string>
+</resources>
