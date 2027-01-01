@@ -7,7 +7,6 @@ import com.saldoclaro.domain.rules.BudgetProgress
 import com.saldoclaro.domain.rules.BudgetWindow
 import com.saldoclaro.domain.model.FinanceSnapshot
 import com.saldoclaro.domain.model.RecurringState
-import com.saldoclaro.domain.model.SmartFeature
 import com.saldoclaro.domain.rules.budgetProgress
 import java.time.LocalDate
 
@@ -18,7 +17,6 @@ fun rememberBudgetProgress(
     window: BudgetWindow,
     today: LocalDate,
     recurrence: RecurringState?,
-    smartFeatures: Set<SmartFeature>,
-): BudgetProgress = remember(data, budget, window, today, recurrence, smartFeatures) {
-    data.budgetProgress(budget, window, today, recurrence, smartFeatures)
+): BudgetProgress = remember(data, budget, window, today, recurrence) {
+    data.budgetProgress(budget, window, today, recurrence)
 }

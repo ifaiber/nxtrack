@@ -38,7 +38,7 @@ enum class SettingsSection(val title: Int, val icon: ImageVector? = null) {
     BACKUP(Strings.string.settings_backup),
     MONTH_CYCLE(Strings.string.month_cycle, Icons.Default.DateRange),
     MOVEMENTS(Strings.string.movement_view, Icons.AutoMirrored.Filled.List),
-    SMART_FEATURES(Strings.string.smart_features, Icons.Default.Star),
+    SMALL_EXPENSES(Strings.string.report_small_settings, Icons.Default.Star),
     ASSISTANT(Strings.string.assistant_title, Icons.Default.Face),
     QUICK_EXPENSE(Strings.string.quick_expense, Icons.Default.AddCircle),
     ACCOUNTS(Strings.string.copy_cuentas),
@@ -54,7 +54,7 @@ fun SettingsScreen(value: AppPreferences, version: String, onBack: () -> Unit, o
         val groups = listOf(
             listOf(SettingsSection.CURRENCY, SettingsSection.APPEARANCE, SettingsSection.LANGUAGE,
                 SettingsSection.NOTIFICATIONS, SettingsSection.BACKUP),
-            listOf(SettingsSection.MONTH_CYCLE, SettingsSection.MOVEMENTS, SettingsSection.SMART_FEATURES,
+            listOf(SettingsSection.MONTH_CYCLE, SettingsSection.MOVEMENTS, SettingsSection.SMALL_EXPENSES,
                 SettingsSection.ASSISTANT, SettingsSection.QUICK_EXPENSE),
             listOf(SettingsSection.ACCOUNTS, SettingsSection.BUDGETS, SettingsSection.ABOUT),
         )
@@ -143,9 +143,8 @@ fun SettingsSectionScreen(
                     text(movementViewLabel(it))
                 }) { onChange(value.copy(movementView = it)) }
             }
-            SettingsSection.SMART_FEATURES -> SmartFeaturesPanel(value.smartFeatures, { onChange(value.copy(smartFeatures = it)) }) {
+            SettingsSection.SMALL_EXPENSES -> Panel {
                 val moneyFormat = LocalMoneyFormat.current
-                Text(text(Strings.string.report_small_settings), style = MaterialTheme.typography.titleMedium)
                 CurrencyCode.entries.forEach { currency ->
                     val options = currency.smallExpenseThresholds()
                     Picker(currency.name, options, value.smallExpenseThresholds[currency] ?: options[1],

@@ -20,7 +20,7 @@ import java.time.LocalDate
 @Composable
 fun HomeScreen(
     data: FinanceSnapshot, mainCurrency: CurrencyCode, layout: HomeLayout, cycle: MonthCycle, recurrence: RecurringState?,
-    liquidity: LiquidityProjection?, smartFeatures: Set<SmartFeature>, onAccounts: () -> Unit, onAccount: (Long) -> Unit, onBudgets: () -> Unit, onBudget: (Long) -> Unit,
+    liquidity: LiquidityProjection?, onAccounts: () -> Unit, onAccount: (Long) -> Unit, onBudgets: () -> Unit, onBudget: (Long) -> Unit,
     onReports: () -> Unit,
     onEditSections: () -> Unit, pendingContent: @Composable () -> Unit, actions: @Composable () -> Unit,
 ) {
@@ -105,7 +105,7 @@ fun HomeScreen(
                             if (data.budgets.isEmpty()) Text(text(Strings.string.copy_fija_un_limite_y_elige_que_gastos_seguir))
                             data.budgets.take(3).forEach { budget ->
                                 val window = budget.window(today, cycle = cycle)
-                                val progress = rememberBudgetProgress(data, budget, window, today, recurrence, smartFeatures)
+                                val progress = rememberBudgetProgress(data, budget, window, today, recurrence)
                                 Column(
                                     Modifier.fillMaxWidth().clickable(onClickLabel = text(Strings.string.copy_ver_seguimiento)) { onBudget(budget.id) }
                                         .padding(vertical = 6.dp),

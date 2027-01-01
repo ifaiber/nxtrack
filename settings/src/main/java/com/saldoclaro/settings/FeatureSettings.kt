@@ -9,40 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.saldoclaro.domain.model.NotificationPreferences
-import com.saldoclaro.domain.model.SmartFeature
 import com.saldoclaro.ui.Panel
 import com.saldoclaro.ui.R as Strings
 import com.saldoclaro.ui.uiStrings
-
-private val featureLabels = mapOf(
-    SmartFeature.BALANCE_PROJECTION to Strings.string.liquidity_projected,
-    SmartFeature.DAILY_BUDGET to Strings.string.smart_daily_budget,
-    SmartFeature.BUDGET_PACE to Strings.string.smart_budget_pace,
-    SmartFeature.CATEGORY_COMPARISON to Strings.string.smart_category_comparison,
-    SmartFeature.FINANCIAL_HEALTH to Strings.string.smart_financial_health,
-    SmartFeature.SMALL_EXPENSES to Strings.string.smart_small_expenses,
-    SmartFeature.RECURRENCE_SUGGESTIONS to Strings.string.smart_recurrence_suggestions,
-)
-
-@Composable
-internal fun SmartFeaturesPanel(
-    enabled: Set<SmartFeature>,
-    onChange: (Set<SmartFeature>) -> Unit,
-    smallExpenseOptions: @Composable () -> Unit,
-) {
-    val text = uiStrings()
-    Panel {
-        SmartFeature.entries.forEach { feature ->
-            PreferenceSwitch(text(featureLabels.getValue(feature)), feature in enabled) { checked ->
-                onChange(if (checked) enabled + feature else enabled - feature)
-            }
-        }
-        if (SmartFeature.SMALL_EXPENSES in enabled) {
-            HorizontalDivider()
-            smallExpenseOptions()
-        }
-    }
-}
 
 @Composable
 internal fun NotificationsPanel(

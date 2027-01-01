@@ -47,7 +47,6 @@ import com.saldoclaro.domain.model.PendingOccurrence
 import com.saldoclaro.domain.model.SeriesOccurrence
 import com.saldoclaro.domain.model.MovementView
 import com.saldoclaro.domain.model.SeriesScope
-import com.saldoclaro.domain.model.SmartFeature
 import com.saldoclaro.domain.model.today
 import com.saldoclaro.domain.model.ReportSection
 import com.saldoclaro.domain.model.RecurrenceMode
@@ -93,11 +92,9 @@ internal fun FinanceApp(
     val loadedRecurrence by finance.recurrence.collectAsStateWithLifecycle(initialValue = null)
     val recurrence = loadedRecurrence ?: RecurringState()
     var calendarDay by remember { mutableStateOf(LocalDate.now()) }
-    val liquidity = if (SmartFeature.BALANCE_PROJECTION in preferences.smartFeatures) {
-        remember(data, loadedRecurrence, preferences.monthCycle, calendarDay) {
-            loadedRecurrence?.let { data.liquidityProjection(it, preferences.monthCycle, calendarDay) }
-        }
-    } else null
+    val liquidity = remember(data, loadedRecurrence, preferences.monthCycle, calendarDay) {
+        loadedRecurrence?.let { data.liquidityProjection(it, preferences.monthCycle, calendarDay) }
+    }
     var suggestedMovementId by rememberSaveable { mutableStateOf<Long?>(null) }
     var suggestionFirstDay by rememberSaveable { mutableStateOf<Long?>(null) }
     val nav = rememberNavController()
@@ -282,7 +279,6 @@ internal fun FinanceApp(
                 }
                 HomeScreen(
                     data, preferences.currency, preferences.homeLayout, preferences.monthCycle, loadedRecurrence, liquidity,
-                    preferences.smartFeatures,
                     { openPage(Destination.ACCOUNTS) },
                     { overviewAccountId = it },
                     { openPage(Destination.BUDGETS) },
@@ -413,7 +409,7 @@ internal fun FinanceApp(
                         initialValue = container.assistantConnection.available()).value
                 } else false
                 ReportsScreen(data, preferences.currency, preferences.monthCycle, loadedRecurrence,
-                    preferences.smallExpenseThresholds, preferences.smartFeatures, preferences.reportLayout,
+                    preferences.smallExpenseThresholds, preferences.reportLayout,
                     onEditSections = { openPage(Destination.REPORT_SECTIONS) }, onSuggest = { item ->
                         suggestedMovementId = item.template.id
                         suggestionFirstDay = item.settings.firstDay
@@ -509,7 +505,7 @@ internal fun FinanceApp(
                     onConfigured = assistant.onConfigured, onBack = { nav.popBackStack() })
             }
             val budgetScreen: @Composable (Long?) -> Unit = { budgetId ->
-                BudgetsScreen(data, preferences.currency, preferences.monthCycle, loadedRecurrence, preferences.smartFeatures,
+                BudgetsScreen(data, preferences.currency, preferences.monthCycle, loadedRecurrence,
                     onClose = { nav.popBackStack() },
                     onSave = { change { finance.budgets.save(it) } },
                     onDelete = { change { finance.budgets.delete(it) } },
@@ -539,8 +535,7 @@ internal fun FinanceApp(
             saveMovement(onSuccess = close) { finance.recurrences.resolve(pending.ruleId, pending.template.day, movement) }
         }
     }
-    suggestedMovementId?.takeIf { SmartFeature.RECURRENCE_SUGGESTIONS in preferences.smartFeatures }
-        ?.let { id -> data.movements.find { it.id == id } }?.let { template ->
+    suggestedMovementId?.let { id -> data.movements.find { it.id == id } }?.let { template ->
         val settings = RepeatSettings(RecurrenceMode.MANUAL, firstDay = suggestionFirstDay)
         MovementEditor(data, original = template.copy(id = 0L), onClose = { suggestedMovementId = null },
             title = text(Strings.string.report_suggestion_form), initialRepeat = settings,

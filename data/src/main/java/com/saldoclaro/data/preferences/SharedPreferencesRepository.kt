@@ -21,9 +21,6 @@ class SharedPreferencesRepository(context: Context) : PreferencesRepository {
             monthCycle = readMonthCycle(),
             movementView = MovementView.entries.find { it.name == storage.getString("movementView", null) }
                 ?: MovementView.LIST,
-            smartFeatures = SmartFeature.entries.filterTo(mutableSetOf()) {
-                storage.getBoolean("smart_${it.preferenceKey}", true)
-            },
             notifications = readNotifications(),
             reportLayout = ReportLayout.fromStored(storage.getString("reportOrder", null), storage.getString("reportHidden", null)),
             smallExpenseThresholds = CurrencyCode.entries.associateWith { currency ->
@@ -53,9 +50,6 @@ class SharedPreferencesRepository(context: Context) : PreferencesRepository {
             .putBoolean(recurringReminderKey, value.notifications.recurringReminders)
             .putBoolean(liquidityAlertsKey, value.notifications.liquidityAlerts)
             .also { editor ->
-                SmartFeature.entries.forEach { feature ->
-                    editor.putBoolean("smart_${feature.preferenceKey}", feature in value.smartFeatures)
-                }
                 value.smallExpenseThresholds.forEach { (currency, threshold) ->
                     editor.putLong("smallExpenses_${currency.name}", threshold)
                 }

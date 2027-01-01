@@ -31,7 +31,7 @@ private fun LocalDate.label(locale: Locale) = format(DateTimeFormatter.ofPattern
 
 @Composable
 fun BudgetsScreen(
-    data: FinanceSnapshot, mainCurrency: CurrencyCode, cycle: MonthCycle, recurrence: RecurringState?, smartFeatures: Set<SmartFeature>, onClose: () -> Unit,
+    data: FinanceSnapshot, mainCurrency: CurrencyCode, cycle: MonthCycle, recurrence: RecurringState?, onClose: () -> Unit,
     onSave: (Budget) -> Unit, onDelete: (Budget) -> Unit, initialBudgetId: Long? = null,
 ) {
     val text = uiStrings()
@@ -58,7 +58,7 @@ fun BudgetsScreen(
         detail != null -> {
             BackHandler(onBack = closeDetail)
             key(detail.id) {
-                BudgetDetail(detail, data, today, cycle, recurrence, smartFeatures, closeDetail, { editingId = detail.id }, { deletingId = detail.id })
+                BudgetDetail(detail, data, today, cycle, recurrence, closeDetail, { editingId = detail.id }, { deletingId = detail.id })
             }
         }
         initialBudgetId != null -> Page(text(Strings.string.copy_presupuestos), onBack = onClose) {
@@ -70,7 +70,7 @@ fun BudgetsScreen(
             if (data.budgets.isEmpty()) Panel { Text(text(Strings.string.copy_crea_un_presupuesto_para_empezar_a_seguir_tus_gastos)) }
             data.budgets.forEach { budget ->
                 val window = budget.window(today, cycle = cycle)
-                val progress = rememberBudgetProgress(data, budget, window, today, recurrence, smartFeatures)
+                val progress = rememberBudgetProgress(data, budget, window, today, recurrence)
                 Panel {
                     PanelLink(budget.name, text(Strings.string.copy_ver_seguimiento), { detailId = budget.id })
                     Text(window.dateLabel(), style = MaterialTheme.typography.bodySmall)
@@ -107,7 +107,7 @@ private fun BudgetProgressRows(budget: Budget, spent: Long, pace: BudgetPace?) {
 @Composable
 private fun BudgetDetail(
     budget: Budget, data: FinanceSnapshot, today: LocalDate, cycle: MonthCycle, recurrence: RecurringState?,
-    smartFeatures: Set<SmartFeature>, onClose: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit
+    onClose: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit
 ) {
     val text = uiStrings()
     var selectedDay by rememberSaveable(budget) { mutableStateOf<Long?>(null) }
@@ -125,7 +125,7 @@ private fun BudgetDetail(
         start == null -> cycle.monthContaining(reference)
         else -> YearMonth.from(reference)
     }
-    val progress = rememberBudgetProgress(data, budget, window, today, recurrence, smartFeatures)
+    val progress = rememberBudgetProgress(data, budget, window, today, recurrence)
     val expenses = progress.expenses
     Page(
         budget.name, onBack = onClose,

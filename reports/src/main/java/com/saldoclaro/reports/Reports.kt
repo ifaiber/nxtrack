@@ -18,7 +18,7 @@ import java.time.YearMonth
 @Composable
 fun ReportsScreen(
     data: FinanceSnapshot, mainCurrency: CurrencyCode, cycle: MonthCycle, recurrence: RecurringState?,
-    thresholds: Map<CurrencyCode, Long>, smartFeatures: Set<SmartFeature>, layout: ReportLayout,
+    thresholds: Map<CurrencyCode, Long>, layout: ReportLayout,
     onEditSections: () -> Unit, onSuggest: (RecurrenceSuggestion) -> Unit,
     reductionSession: ReductionSession, assistantConfigured: Boolean, online: Boolean, onConfigureAssistant: () -> Unit,
 ) {
@@ -33,17 +33,15 @@ fun ReportsScreen(
     val currentMonth = cycle.monthContaining(today)
     val threshold = thresholds[currency] ?: currency.smallExpenseThresholds()[1]
     val visible = layout.visible
-    val showComparison = ReportSection.CATEGORIES in visible && SmartFeature.CATEGORY_COMPARISON in smartFeatures
-    val showInsights = ReportSection.INSIGHTS in visible
-    val showSmallExpenses = showInsights && SmartFeature.SMALL_EXPENSES in smartFeatures
-    val showHealth = SmartFeature.FINANCIAL_HEALTH in smartFeatures &&
-        (ReportSection.SAVINGS_RATE in visible || ReportSection.EXPENSE_MIX in visible)
+    val showComparison = ReportSection.CATEGORIES in visible
+    val showSmallExpenses = ReportSection.INSIGHTS in visible
+    val showHealth = ReportSection.SAVINGS_RATE in visible || ReportSection.EXPENSE_MIX in visible
     val analysis = if (showComparison || showSmallExpenses || showHealth) {
         remember(data, month, today, currency, cycle, threshold, showComparison, showSmallExpenses) {
             data.spendingAnalysis(cycle, month, today, currency, threshold, showComparison, showSmallExpenses)
         }
     } else null
-    val suggestions = if (showInsights && SmartFeature.RECURRENCE_SUGGESTIONS in smartFeatures && recurrence != null && month == currentMonth) {
+    val suggestions = if (ReportSection.INSIGHTS in visible && recurrence != null && month == currentMonth) {
         remember(data, recurrence, today, currency) { data.recurrenceSuggestions(recurrence, currency, today) }
     } else emptyList()
     val days = remember(data, window, today, currency) { data.dailyCashFlow(window, currency, today.toEpochDay()) }
@@ -94,8 +92,8 @@ fun ReportsScreen(
                         AmountRow(text(Strings.string.copy_cambio_en_gastos), money(flow.expense - previous.expense, currency))
                         AmountRow(text(Strings.string.copy_cambio_en_flujo_neto), money(flow.net - previous.net, currency))
                     }
-                    ReportSection.SAVINGS_RATE -> if (showHealth && analysis != null) SavingsRate(analysis.mix)
-                    ReportSection.EXPENSE_MIX -> if (showHealth && analysis != null) ExpenseMix(analysis.mix, currency)
+                    ReportSection.SAVINGS_RATE -> if (analysis != null) SavingsRate(analysis.mix)
+                    ReportSection.EXPENSE_MIX -> if (analysis != null) ExpenseMix(analysis.mix, currency)
                     ReportSection.CATEGORIES ->
                         CategoryChart(data, currency, month, cycle, throughDay = today.toEpochDay(),
                             comparisons = analysis?.comparisons.orEmpty())
@@ -106,7 +104,7 @@ fun ReportsScreen(
                         ReductionPanel(summary, reductionSession, assistantConfigured, online, onConfigureAssistant)
                     }
                     ReportSection.INSIGHTS -> {
-                        val small = analysis?.smallExpenses?.takeIf { showSmallExpenses }
+                        val small = analysis?.smallExpenses
                         if (small != null || suggestions.isNotEmpty()) {
                             SpendingInsights(data, small, threshold, currency, window.endExclusive <= today, suggestions, onSuggest)
                         }

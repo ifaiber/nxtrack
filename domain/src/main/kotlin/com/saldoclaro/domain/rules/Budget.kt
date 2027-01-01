@@ -60,13 +60,12 @@ fun FinanceSnapshot.budgetProgress(
     window: BudgetWindow,
     today: LocalDate,
     recurrence: RecurringState?,
-    smartFeatures: Set<SmartFeature>,
 ): BudgetProgress {
     val expenses = budgetExpenses(budget, window)
     val todayDay = today.toEpochDay()
     val spentToDate = expenses.sumOf { if (it.day <= todayDay) it.amountMinor else 0L }
-    val pace = if (SmartFeature.BUDGET_PACE in smartFeatures) budget.pace(window, today, spentToDate) else null
-    val availability = if (recurrence != null && SmartFeature.DAILY_BUDGET in smartFeatures) {
+    val pace = budget.pace(window, today, spentToDate)
+    val availability = if (recurrence != null) {
         // Availability also reserves already recorded future expenses in the current period.
         dailyBudgetAvailability(budget, window, today, recurrence, expenses.sumOf(Movement::amountMinor))
     } else null

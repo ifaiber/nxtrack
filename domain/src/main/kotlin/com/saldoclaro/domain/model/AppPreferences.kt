@@ -28,7 +28,6 @@ data class AppPreferences(
     val monthCycle: MonthCycle = MonthCycle(),
     val movementView: MovementView = MovementView.LIST,
     val smallExpenseThresholds: Map<CurrencyCode, Long> = emptyMap(),
-    val smartFeatures: Set<SmartFeature> = defaultSmartFeatures,
     val notifications: NotificationPreferences = NotificationPreferences(),
     val reportLayout: ReportLayout = ReportLayout(),
 )

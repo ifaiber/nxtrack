@@ -91,16 +91,11 @@ class DailyBudgetAvailabilityTest {
         val snapshot = data.copy(movements = listOf(posted, future))
         val recurrence = RecurringState()
 
-        val progress = snapshot.budgetProgress(budget, window, today, recurrence, defaultSmartFeatures)
+        val progress = snapshot.budgetProgress(budget, window, today, recurrence)
         assertEquals(listOf(posted, future), progress.expenses)
         assertEquals(2_000L, progress.spentToDateMinor)
         assertEquals(budget.pace(window, today, 2_000), progress.pace)
         assertEquals(DailyBudgetAvailability(2_000, 0, 0, false), progress.dailyAvailability)
-
-        val withoutIndicators = snapshot.budgetProgress(budget, window, today, recurrence, emptySet())
-        assertEquals(2_000L, withoutIndicators.spentToDateMinor)
-        assertNull(withoutIndicators.pace)
-        assertNull(withoutIndicators.dailyAvailability)
     }
 
     private fun expense(date: LocalDate, amount: Long) = Movement(
