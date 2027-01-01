@@ -35,6 +35,22 @@ class MovementUseCases internal constructor(
         store.movements.save(updated)
     }
 
+    /**
+     * Puts back a movement removed with [SeriesScope.SINGLE], keeping its id and series occurrence. It skips the
+     * rules for new entries, which would drop the occurrence or reject accounts and categories archived since.
+     */
+    suspend fun restoreDeleted(movement: Movement) = store.transactions.inTransaction {
+        if (store.movements.find(movement.id) != null) return@inTransaction
+        requireRuleNotNull(store.accounts.find(movement.accountId), FinanceRule.MISSING_ACCOUNT)
+        movement.destinationId?.let { requireRuleNotNull(store.accounts.find(it), FinanceRule.MISSING_ACCOUNT) }
+        listOfNotNull(movement.category, movement.subcategory).forEach {
+            requireRuleNotNull(store.categories.find(it), FinanceRule.ACTIVE_CATEGORY)
+        }
+        // Deleted rules are kept, so a missing one means the data was replaced in the meantime.
+        movement.occurrence?.let { requireRuleNotNull(store.recurrences.findRule(it.ruleId), FinanceRule.MISSING_RULE) }
+        store.movements.insert(movement)
+    }
+
     suspend fun delete(movement: Movement, scope: SeriesScope = SeriesScope.SINGLE) = store.transactions.inTransaction {
         val saved = store.movements.find(movement.id) ?: return@inTransaction
         val occurrence = saved.occurrence

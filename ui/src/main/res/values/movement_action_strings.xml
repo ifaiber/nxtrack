@@ -31,4 +31,7 @@
     <string name="movement_template_unavailable">Edita la plantilla para elegir una cuenta o categoría activa.</string>
     <string name="movement_template_options">Opciones de la plantilla</string>
     <string name="movement_template_delete">¿Eliminar esta plantilla?</string>
+    <string name="movement_deleted">Movimiento eliminado</string>
+    <string name="movement_undo">Deshacer</string>
+    <string name="movement_duplicate">Duplicar</string>
 </resources>

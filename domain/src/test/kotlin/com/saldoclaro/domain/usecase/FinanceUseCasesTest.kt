@@ -49,6 +49,75 @@ class FinanceUseCasesTest {
         }
     }
 
+    @Test fun undoingADeletionRestoresTheSameSeriesOccurrenceOnlyOnce() = withFinance { finance ->
+        finance.movements.save(expense(day(1, 31)), RepeatSettings(RecurrenceMode.AUTOMATIC))
+        finance.recurrences.processDue(endOfDay(day(4, 30)))
+        val before = finance.loadSnapshot()
+        val march = before.movements.single { it.day == day(3, 31) }
+
+        finance.movements.delete(march)
+        // The schedule already moved past this date, so it must not post it again.
+        finance.recurrences.processDue(endOfDay(day(4, 30)))
+        assertEquals(before.movements - march, finance.loadSnapshot().movements)
+        finance.movements.restoreDeleted(march)
+        finance.movements.restoreDeleted(march)
+        finance.recurrences.processDue(endOfDay(day(4, 30)))
+        assertEquals(before, finance.loadSnapshot())
+
+        finance.movements.delete(march)
+        finance.recurrences.delete(march.occurrence!!.ruleId)
+        finance.movements.restoreDeleted(march)
+        assertEquals(before.movements, finance.loadSnapshot().movements)
+
+        finance.movements.delete(before.movements.single { it.day == day(2, 28) }, SeriesScope.THIS_AND_FUTURE)
+        assertEquals(listOf(day(1, 31)), finance.loadSnapshot().movements.map(Movement::day))
+    }
+
+    @Test fun undoingADeletionKeepsTheBalanceEvenIfItsAccountsWereArchived() = withFinance { finance ->
+        finance.accounts.save(Account(name = "Dólares", type = AccountType.BANK, currency = CurrencyCode.USD, openingMinor = 0))
+        val dollars = finance.loadSnapshot().accounts.single { it.currency == CurrencyCode.USD }
+        finance.movements.save(Movement(type = MovementType.TRANSFER, accountId = 1, destinationId = dollars.id,
+            amountMinor = 40_000, receivedMinor = 1_000, day = today()))
+        val transfer = finance.loadSnapshot().movements.single()
+        finance.movements.delete(transfer)
+        finance.accounts.setArchived(1, true)
+        finance.accounts.setArchived(dollars.id, true)
+
+        finance.movements.restoreDeleted(transfer)
+
+        val restored = finance.loadSnapshot()
+        assertEquals(listOf(transfer), restored.movements)
+        assertEquals(-40_000L, restored.balance(restored.accounts.single { it.id == 1L }))
+        assertEquals(1_000L, restored.balance(restored.accounts.single { it.id == dollars.id }))
+    }
+
+    @Test fun undoingADeletionFailsWithoutWritingWhenSomethingItUsedIsGone() = withFinance { finance ->
+        finance.categories.save(Category("FLAT", "Apartamento", MovementType.EXPENSE, CategoryIcon.HOME, "RENT"))
+        finance.movements.save(expense(today()).copy(subcategory = "FLAT"))
+        val movement = finance.loadSnapshot().movements.single()
+        finance.movements.delete(movement)
+        finance.categories.delete("FLAT")
+
+        assertRule(FinanceRule.ACTIVE_CATEGORY) { finance.movements.restoreDeleted(movement) }
+        val plain = movement.copy(subcategory = null)
+        assertRule(FinanceRule.MISSING_ACCOUNT) { finance.movements.restoreDeleted(plain.copy(accountId = 99)) }
+        assertRule(FinanceRule.MISSING_RULE) {
+            finance.movements.restoreDeleted(plain.copy(occurrence = SeriesOccurrence(99, plain.day)))
+        }
+        assertEquals(emptyList<Movement>(), finance.loadSnapshot().movements)
+    }
+
+    @Test fun aDuplicatedMovementDoesNotJoinTheSeries() = withFinance { finance ->
+        finance.movements.save(expense(today()), RepeatSettings(RecurrenceMode.MANUAL))
+        val original = finance.loadSnapshot().movements.single()
+
+        finance.movements.save(original.copy(id = 0, day = today()))
+
+        val copy = finance.loadSnapshot().movements.single { it.id != original.id }
+        assertEquals(null, copy.occurrence)
+        assertEquals(original, finance.loadSnapshot().movements.single { it.id == original.id })
+    }
+
     private suspend fun assertRule(rule: FinanceRule, operation: suspend () -> Unit) {
         val failure = runCatching { operation() }.exceptionOrNull()
         assertEquals(rule, (failure as? FinanceRuleException)?.rule)

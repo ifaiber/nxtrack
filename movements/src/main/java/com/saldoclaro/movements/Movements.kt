@@ -51,6 +51,7 @@ fun MovementsScreen(
     onSelectDay: (Long?) -> Unit,
     onSave: (Movement, () -> Unit) -> Unit,
     onDelete: (Movement, SeriesScope, () -> Unit) -> Unit,
+    onCreate: (Movement, () -> Unit) -> Unit,
     pendingCount: Int,
     onRecurrences: () -> Unit,
     onAdd: () -> Unit,
@@ -71,6 +72,7 @@ fun MovementsScreen(
     var choosingCategory by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var deletingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var duplicatingId by rememberSaveable { mutableStateOf<Long?>(null) }
     val anchor = LocalDate.ofEpochDay(periodDay)
     val custom = customStart?.let { start ->
         customEnd?.let { end -> DateWindow(LocalDate.ofEpochDay(start), LocalDate.ofEpochDay(end + 1)) }
@@ -203,7 +205,8 @@ fun MovementsScreen(
                     }
                 }
                 items(movements, key = Movement::id) { movement ->
-                    MovementRow(data, movement, { editingId = movement.id }, { deletingId = movement.id })
+                    MovementRow(data, movement, { editingId = movement.id }, { duplicatingId = movement.id },
+                        { deletingId = movement.id })
                 }
             }
         }
@@ -229,6 +232,16 @@ fun MovementsScreen(
         val close = { editingId = null }
         MovementEditor(data, movement, onClose = close, saving = saving) {
             onSave(it, close)
+        }
+    }
+    data.movements.find { it.id == duplicatingId }?.let { movement ->
+        val close = { duplicatingId = null }
+        val copy = remember(movement.id) {
+            val now = LocalTime.now()
+            movement.copy(id = 0, day = today.toEpochDay(), minuteOfDay = now.hour * 60 + now.minute, occurrence = null)
+        }
+        MovementEditor(data, copy, onClose = close, title = text(Strings.string.copy_registrar_movimiento), saving = saving) {
+            onCreate(it, close)
         }
     }
     data.movements.find { it.id == deletingId }?.let { movement ->
@@ -271,7 +284,9 @@ private fun DeleteSeriesScopeDialog(
 }
 
 @Composable
-private fun MovementRow(data: FinanceSnapshot, movement: Movement, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun MovementRow(
+    data: FinanceSnapshot, movement: Movement, onEdit: () -> Unit, onDuplicate: () -> Unit, onDelete: () -> Unit,
+) {
     val text = uiStrings()
     val source = data.accountById[movement.accountId] ?: return
     val destination = data.accountById[movement.destinationId]
@@ -309,6 +324,7 @@ private fun MovementRow(data: FinanceSnapshot, movement: Movement, onEdit: () ->
         }
         ActionMenu(text(Strings.string.copy_opciones_del_movimiento)) { close ->
             ActionMenuItem(text(Strings.string.copy_editar), close, onEdit)
+            ActionMenuItem(text(Strings.string.movement_duplicate), close, onDuplicate)
             ActionMenuItem(text(Strings.string.copy_eliminar), close, onDelete)
         }
     }

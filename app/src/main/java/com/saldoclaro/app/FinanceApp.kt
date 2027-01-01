@@ -45,6 +45,7 @@ import com.saldoclaro.domain.model.FinanceSnapshot
 import com.saldoclaro.domain.model.RecurringState
 import com.saldoclaro.domain.model.PendingOccurrence
 import com.saldoclaro.domain.model.SeriesOccurrence
+import com.saldoclaro.domain.model.Movement
 import com.saldoclaro.domain.model.MovementView
 import com.saldoclaro.domain.model.SeriesScope
 import com.saldoclaro.domain.model.today
@@ -148,6 +149,23 @@ internal fun FinanceApp(
         if (savingMovement) return
         savingMovement = true
         change(onSuccess, onFinished = { savingMovement = false }, operation = operation)
+    }
+
+    fun offerUndo(movement: Movement) {
+        scope.launch {
+            val result = messages.showSnackbar(
+                text(Strings.string.movement_deleted), text(Strings.string.movement_undo), duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) change { finance.movements.restoreDeleted(movement) }
+        }
+    }
+
+    // Deleting a whole series also stops its schedule, so only a single movement can be undone.
+    fun deleteMovement(movement: Movement, series: SeriesScope, onSuccess: () -> Unit) {
+        saveMovement(onSuccess = {
+            onSuccess()
+            if (series == SeriesScope.SINGLE) offerUndo(movement)
+        }) { finance.movements.delete(movement, series) }
     }
 
     fun addMovement(recurring: Boolean = false, day: Long? = null, accountId: Long? = null) {
@@ -324,8 +342,9 @@ internal fun FinanceApp(
                     onSave = { movement, close ->
                         saveMovement(onSuccess = close) { finance.movements.edit(movement, SeriesScope.SINGLE) }
                     },
-                    onDelete = { movement, scope, close ->
-                        saveMovement(onSuccess = close) { finance.movements.delete(movement, scope) }
+                    onDelete = { movement, series, close -> deleteMovement(movement, series, close) },
+                    onCreate = { movement, close ->
+                        saveMovement(onSuccess = close) { finance.movements.save(movement) }
                     },
                     pendingCount = recurrence.pending.size,
                     onRecurrences = { openPage(Destination.RECURRING) },
@@ -398,7 +417,7 @@ internal fun FinanceApp(
                 data.movements.find { it.id == deletingId }?.let { movement ->
                     val close = { if (!savingMovement) deletingId = null }
                     DeleteDialog(text(Strings.string.copy_eliminar_este_movimiento), close) {
-                        saveMovement(onSuccess = { deletingId = null }) { finance.movements.delete(movement, SeriesScope.SINGLE) }
+                        deleteMovement(movement, SeriesScope.SINGLE) { deletingId = null }
                     }
                 }
             }

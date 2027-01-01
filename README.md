@@ -51,7 +51,7 @@ dominio, que es Kotlin puro y no conoce Android, Room ni Gson.
 | `ui` | Componentes de formulario y presentación compartidos. |
 | `home` | Saldos activos, resumen del mes y gráfica por categoría. |
 | `accounts` | Editor de cuentas regulares o de crédito, teclado de saldos, cupo y notas. |
-| `movements` | Registro rápido, búsqueda por texto o importe (por período o en todo el historial) e historial agrupado por día. |
+| `movements` | Registro rápido, búsqueda por texto o importe (por período o en todo el historial) historial agrupado por día, duplicar un movimiento y deshacer su borrado. |
 | `categories` | Edición y archivo de categorías y subcategorías. |
 | `reports` | Flujo diario, comparativo mensual y gráfica por categoría. |
 | `budgets` | Filtros por cuenta y ramas de categorías, períodos, gráfica acumulada e historial. |

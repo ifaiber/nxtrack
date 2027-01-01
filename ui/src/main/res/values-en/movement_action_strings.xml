@@ -31,4 +31,7 @@
     <string name="movement_template_unavailable">Edit the template to choose an active account or category.</string>
     <string name="movement_template_options">Template options</string>
     <string name="movement_template_delete">Delete this template?</string>
+    <string name="movement_deleted">Transaction deleted</string>
+    <string name="movement_undo">Undo</string>
+    <string name="movement_duplicate">Duplicate</string>
 </resources>
