@@ -3,4 +3,20 @@
     <string name="settings_backup">Copia de seguridad</string>
     <string name="settings_about">Acerca de</string>
     <string name="settings_backup_hint">Guarda una copia de tus datos en un archivo JSON o restaura una copia anterior.</string>
+    <string name="csv_export">Exportar movimientos (CSV)</string>
+    <string name="csv_export_hint">Crea una hoja de cálculo con todos tus movimientos. No incluye conciliaciones, que no son movimientos, y no sirve para restaurar datos. El archivo no está cifrado: guárdalo en un lugar seguro.</string>
+    <string name="csv_exported">Movimientos exportados</string>
+    <string name="csv_export_error">No se pudieron exportar los movimientos</string>
+    <string name="csv_date">Fecha</string>
+    <string name="csv_time">Hora</string>
+    <string name="csv_type">Tipo</string>
+    <string name="csv_account">Cuenta</string>
+    <string name="csv_currency">Moneda</string>
+    <string name="csv_amount">Importe</string>
+    <string name="csv_category">Categoría</string>
+    <string name="csv_subcategory">Subcategoría</string>
+    <string name="csv_destination">Destino</string>
+    <string name="csv_received_amount">Importe recibido</string>
+    <string name="csv_received_currency">Moneda recibida</string>
+    <string name="csv_note">Nota</string>
 </resources>

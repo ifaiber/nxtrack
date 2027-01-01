@@ -1,6 +1,9 @@
 package com.saldoclaro.backup
 
 import com.saldoclaro.domain.usecase.BackupUseCases
+import com.saldoclaro.domain.rules.MovementCsvLabels
+import com.saldoclaro.domain.rules.movementsCsv
+import com.saldoclaro.ui.label
 import com.saldoclaro.ui.R as Strings
 import com.saldoclaro.ui.uiStrings
 import com.saldoclaro.ui.UiStrings
@@ -58,13 +61,19 @@ fun BackupMenu(backups: BackupUseCases, onStatus: (String) -> Unit) {
 @Composable
 fun BackupScreen(backups: BackupUseCases, onBack: () -> Unit, onStatus: (String) -> Unit) {
     val text = uiStrings()
-    BackupActions(backups, onStatus) { busy, open, export ->
+    val csv = rememberCsvExport(backups, onStatus)
+    BackupActions(backups, onStatus) { backupBusy, open, export ->
+        val busy = backupBusy || csv.busy
         BackHandler(enabled = busy) {}
         Page(text(Strings.string.settings_backup), onBack = { if (!busy) onBack() }) {
             Panel {
                 Text(text(Strings.string.settings_backup_hint), style = MaterialTheme.typography.bodyMedium)
                 Button(onClick = export, enabled = !busy) { Text(text(Strings.string.copy_exportar_respaldo)) }
                 OutlinedButton(onClick = open, enabled = !busy) { Text(text(Strings.string.copy_importar_respaldo)) }
+            }
+            Panel {
+                Text(text(Strings.string.csv_export_hint), style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(onClick = csv.open, enabled = !busy) { Text(text(Strings.string.csv_export)) }
             }
         }
     }
@@ -141,26 +150,67 @@ data class BackupExportAction(val busy: Boolean, val open: () -> Unit)
 @Composable
 fun rememberBackupExport(backups: BackupUseCases, onStatus: (String) -> Unit): BackupExportAction {
     val text = uiStrings()
+    return rememberDocumentExport(
+        mimeType = "application/json",
+        fileName = { "SaldoClaro-respaldo-${LocalDate.now()}.json" },
+        success = text(Strings.string.copy_respaldo_exportado),
+        error = text(Strings.string.copy_no_se_pudo_guardar_el_respaldo),
+        onStatus = onStatus,
+    ) {
+        val bytes = backups.encode(backups.snapshot()).toByteArray(Charsets.UTF_8)
+        if (bytes.size > MAX_BACKUP_BYTES) {
+            throw BackupFileException(text(Strings.string.copy_el_respaldo_supera_el_tamano_maximo_de_32_mb))
+        }
+        bytes
+    }
+}
+
+@Composable
+private fun rememberCsvExport(backups: BackupUseCases, onStatus: (String) -> Unit): BackupExportAction {
+    val text = uiStrings()
+    return rememberDocumentExport(
+        mimeType = "text/csv",
+        fileName = { "movimientos-${LocalDate.now()}.csv" },
+        success = text(Strings.string.csv_exported),
+        error = text(Strings.string.csv_export_error),
+        onStatus = onStatus,
+    ) {
+        val labels = MovementCsvLabels(
+            listOf(
+                Strings.string.csv_date, Strings.string.csv_time, Strings.string.csv_type, Strings.string.csv_account,
+                Strings.string.csv_currency, Strings.string.csv_amount, Strings.string.csv_category,
+                Strings.string.csv_subcategory, Strings.string.csv_destination, Strings.string.csv_received_amount,
+                Strings.string.csv_received_currency, Strings.string.csv_note,
+            ).map { text(it) },
+        ) { text.label(it) }
+        val decimal = if (text.locale.language == "es") ',' else '.'
+        // The byte order mark makes spreadsheets read the file as UTF-8.
+        ("\uFEFF" + backups.snapshot().movementsCsv(labels, decimal)).toByteArray(Charsets.UTF_8)
+    }
+}
+
+/** Asks where to create a file and writes [content] to it, reporting the outcome through [onStatus]. */
+@Composable
+private fun rememberDocumentExport(
+    mimeType: String, fileName: () -> String, success: String, error: String,
+    onStatus: (String) -> Unit, content: suspend () -> ByteArray,
+): BackupExportAction {
+    val text = uiStrings()
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
-    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mimeType)) { uri ->
         if (uri != null) scope.launch {
             busy = true
-            val error = text(Strings.string.copy_no_se_pudo_guardar_el_respaldo)
             try {
-                val data = backups.snapshot()
                 withContext(Dispatchers.IO) {
-                    val bytes = backups.encode(data).toByteArray(Charsets.UTF_8)
-                    if (bytes.size > MAX_BACKUP_BYTES) {
-                        throw BackupFileException(text(Strings.string.copy_el_respaldo_supera_el_tamano_maximo_de_32_mb))
-                    }
+                    val bytes = content()
                     (resolver.openOutputStream(uri, "wt")
                         ?: throw BackupFileException(text(Strings.string.copy_no_se_pudo_abrir_el_destino))).use {
                         it.write(bytes)
                     }
                 }
-                onStatus(text(Strings.string.copy_respaldo_exportado))
+                onStatus(success)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: BackupFileException) {
@@ -174,7 +224,7 @@ fun rememberBackupExport(backups: BackupUseCases, onStatus: (String) -> Unit): B
             }
         }
     }
-    return BackupExportAction(busy) { if (!busy) create.launch("SaldoClaro-respaldo-${LocalDate.now()}.json") }
+    return BackupExportAction(busy) { if (!busy) create.launch(fileName()) }
 }
 
 private fun InputStream.readBackup(text: UiStrings): String {

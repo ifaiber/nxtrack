@@ -57,7 +57,7 @@ dominio, que es Kotlin puro y no conoce Android, Room ni Gson.
 | `budgets` | Filtros por cuenta y ramas de categorías, períodos, gráfica acumulada e historial. |
 | `recurring` | Programaciones recurrentes y revisión de ocurrencias pendientes. |
 | `settings` | Moneda principal, tema, versión y preferencias locales. |
-| `backup` | Selector de archivos Android, confirmación y estado del respaldo. |
+| `backup` | Selector de archivos Android, confirmación y estado del respaldo, y exportación CSV. |
 | `assistant` | Conversación, configuración del asistente y lectura de imágenes. |
 
 Room exporta el esquema de la base de datos en `data/schemas`. `MigrationSchemaTest`
@@ -93,12 +93,17 @@ pausa. Los respaldos guardan también las reglas y las confirmaciones pendientes
 
 ## Importar y exportar datos
 
-Desde Inicio, toca la nube y selecciona **Importar respaldo** o **Exportar
+En **Ajustes → Copia de seguridad** están **Importar respaldo** y **Exportar
 respaldo**. Los archivos JSON de Saldo Claro incluyen cuentas, categorías,
 movimientos y presupuestos. Al importar, la app valida el archivo, muestra
 los totales de registros y pide confirmación. La restauración reemplaza los
 datos financieros en una sola transacción. Las preferencias de apariencia y
 moneda se guardan por separado.
+
+En la misma pantalla, **Exportar movimientos (CSV)** crea una hoja de cálculo
+con todo el historial, sin las conciliaciones. Usa `;` y coma decimal en
+español, y `,` y punto decimal en inglés. No sirve para restaurar datos y el
+archivo no está cifrado.
 
 El archivo de demostración incluye datos ficticios de septiembre a noviembre
 de 2026. Está disponible como recurso de prueba del módulo `data`.

@@ -3,4 +3,20 @@
     <string name="settings_backup">Backup</string>
     <string name="settings_about">About</string>
     <string name="settings_backup_hint">Save a copy of your data to a JSON file or restore a previous backup.</string>
+    <string name="csv_export">Export movements (CSV)</string>
+    <string name="csv_export_hint">Creates a spreadsheet with all your movements. It does not include reconciliations, which are not movements, and cannot be used to restore data. The file is not encrypted: keep it somewhere safe.</string>
+    <string name="csv_exported">Movements exported</string>
+    <string name="csv_export_error">The movements could not be exported</string>
+    <string name="csv_date">Date</string>
+    <string name="csv_time">Time</string>
+    <string name="csv_type">Type</string>
+    <string name="csv_account">Account</string>
+    <string name="csv_currency">Currency</string>
+    <string name="csv_amount">Amount</string>
+    <string name="csv_category">Category</string>
+    <string name="csv_subcategory">Subcategory</string>
+    <string name="csv_destination">Destination</string>
+    <string name="csv_received_amount">Received amount</string>
+    <string name="csv_received_currency">Received currency</string>
+    <string name="csv_note">Note</string>
 </resources>
