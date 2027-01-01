@@ -15,4 +15,5 @@
     <string name="movement_previous_period">Previous period</string>
     <string name="movement_next_period">Next period</string>
     <string name="movement_empty_period">No transactions in this period.</string>
+    <string name="movement_search_all">Search all history</string>
 </resources>

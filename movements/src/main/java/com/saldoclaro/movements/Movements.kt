@@ -60,6 +60,8 @@ fun MovementsScreen(
     val focus = LocalFocusManager.current
     var query by rememberSaveable { mutableStateOf("") }
     var period by rememberSaveable { mutableStateOf(MovementPeriod.MONTH) }
+    // Period to return to when the search that widened it to the whole history is cleared.
+    var periodBeforeSearch by rememberSaveable { mutableStateOf<MovementPeriod?>(null) }
     val today = LocalDate.now()
     var periodDay by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
     var customStart by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -102,6 +104,14 @@ fun MovementsScreen(
         summarized.groupBy { data.accountById[it.accountId]?.currency }.mapValues { it.value.cashFlow() }
     }
     val filtering = query.isNotBlank() || category != null
+    fun changeQuery(value: String) {
+        query = value
+        val previous = periodBeforeSearch
+        if (value.isBlank() && previous != null) {
+            period = previous
+            periodBeforeSearch = null
+        }
+    }
     fun selectDay(date: LocalDate) {
         if (showAdjacentDays) periodDay = date.toEpochDay()
         onSelectDay(date.toEpochDay())
@@ -120,14 +130,22 @@ fun MovementsScreen(
         },
     ) {
         if (activeDate == null) item {
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
+            OutlinedTextField(query, ::changeQuery, Modifier.fillMaxWidth(),
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
-                    if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
+                    if (query.isNotEmpty()) IconButton(onClick = { changeQuery("") }) {
                         Icon(Icons.Default.Close, contentDescription = text(Strings.string.movement_clear_search))
                     }
                 },
                 label = { Text(text(Strings.string.movement_search)) }, singleLine = true)
+            if (query.isNotBlank() && period != MovementPeriod.ALL) {
+                TextButton(onClick = {
+                    focus.clearFocus()
+                    periodBeforeSearch = period
+                    period = MovementPeriod.ALL
+                    onSelectDay(null)
+                }) { Text(text(Strings.string.movement_search_all)) }
+            }
             MovementPeriodBar(
                 period = period,
                 label = movementPeriodLabel(period, anchor, cycle, window),
@@ -197,6 +215,7 @@ fun MovementsScreen(
             customEnd = range.end.toEpochDay()
         }
         period = selected
+        periodBeforeSearch = null
         periodDay = today.toEpochDay()
         onSelectDay(null)
         choosingPeriod = false

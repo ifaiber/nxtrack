@@ -15,4 +15,5 @@
     <string name="movement_previous_period">Período anterior</string>
     <string name="movement_next_period">Período siguiente</string>
     <string name="movement_empty_period">No hay movimientos en este período.</string>
+    <string name="movement_search_all">Buscar en todo el historial</string>
 </resources>

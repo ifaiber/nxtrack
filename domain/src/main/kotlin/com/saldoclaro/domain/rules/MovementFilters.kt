@@ -41,6 +41,17 @@ fun movementSearchKey(text: String): String = Normalizer.normalize(text.trim(), 
     .replace(searchMarks, "")
     .lowercase(Locale.ROOT)
 
+/** Digits of a query that reads as an amount, such as "$ 38.500" or "12,50"; null for any other text. */
+private fun amountQueryDigits(query: String): String? {
+    if (!query.all { it in '0'..'9' || it.isWhitespace() || it in ".,$" }) return null
+    return query.filter { it in '0'..'9' }.ifEmpty { null }
+}
+
+/** Separators are ambiguous, so the digits may stand for the whole units alone or for the units with both decimals. */
+private fun amountMatches(amountMinor: Long, digits: String): Boolean =
+    digits == (amountMinor / 100).toString() ||
+        digits == (amountMinor / 100).toString() + (amountMinor % 100).toString().padStart(2, '0')
+
 fun FinanceSnapshot.filterMovements(
     window: DateWindow?,
     categoryId: String?,
@@ -50,13 +61,16 @@ fun FinanceSnapshot.filterMovements(
     val periodMovements = window?.let(::movementsIn) ?: movements
     val search = movementSearchKey(query)
     if (categoryId == null && search.isEmpty()) return periodMovements
+    val amount = amountQueryDigits(search)
 
     val paths = mutableMapOf<String?, List<Category>>()
     return periodMovements.filter { movement ->
         val path = paths.getOrPut(movement.subcategory) { categoryPath(movement.subcategory) }
         val inCategory = categoryId == null || categoryId == movement.category ||
             categoryId == movement.subcategory || path.any { it.id == categoryId }
-        inCategory && (search.isEmpty() || sequenceOf(
+        val amountFound = amount != null &&
+            (amountMatches(movement.amountMinor, amount) || movement.receivedMinor?.let { amountMatches(it, amount) } == true)
+        inCategory && (search.isEmpty() || amountFound || sequenceOf(
             movement.note,
             title(movement),
             path.joinToString(" › ", transform = Category::name),

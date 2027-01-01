@@ -69,4 +69,37 @@ class MovementFiltersTest {
             assertEquals(listOf(movement), snapshot.filterMovements(null, null, query) { "Transfer" })
         }
     }
+
+    @Test fun searchMatchesWholeOrDecimalAmountsInAnyMonth() {
+        val pesos = Account(1L, "Banco", AccountType.BANK, CurrencyCode.COP, 0)
+        val dollars = Account(2L, "Ahorro", AccountType.SAVINGS, CurrencyCode.USD, 0)
+        fun day(month: Int) = LocalDate.of(2026, month, 10).toEpochDay()
+        val lunch = Movement(1, MovementType.EXPENSE, 1, 3_850_000, day = day(1))
+        val book = Movement(2, MovementType.EXPENSE, 2, 1_250, day = day(5))
+        val exchange = Movement(3, MovementType.TRANSFER, 1, 40_000_000, destinationId = 2, receivedMinor = 9_905, day = day(9))
+        val coins = Movement(4, MovementType.EXPENSE, 2, 50, day = day(11))
+        val snapshot = FinanceSnapshot(accounts = listOf(pesos, dollars), movements = listOf(lunch, book, exchange, coins))
+        fun search(query: String) = snapshot.filterMovements(null, null, query) { "" }.map(Movement::id)
+
+        listOf("38.500", "38500", "$ 38.500", "38,500", "38.500,00").forEach { assertEquals(it, listOf(1L), search(it)) }
+        assertEquals(listOf(2L), search("12,50"))
+        assertEquals(listOf(3L), search("99,05"))
+        assertEquals(listOf(4L), search("0,50"))
+        listOf("38", "385", "3850", "$", "-38500", "38500 COP").forEach { assertEquals(it, emptyList<Long>(), search(it)) }
+    }
+
+    @Test fun searchKeepsMatchingNumbersInsideTextAndCombinesWithTheCategory() {
+        val food = Category("food", "Alimentación", MovementType.EXPENSE, CategoryIcon.FOOD)
+        val store = Movement(1, MovementType.EXPENSE, 1, 700, category = "food", note = "Tienda D1", day = 0)
+        val taxes = Movement(2, MovementType.EXPENSE, 1, 900, note = "Predial 2025", day = 400)
+        val exact = Movement(3, MovementType.EXPENSE, 1, 202_500, day = 800)
+        val snapshot = FinanceSnapshot(categories = listOf(food), movements = listOf(store, taxes, exact))
+        fun search(query: String, category: String? = null) =
+            snapshot.filterMovements(null, category, query) { "" }.map(Movement::id)
+
+        assertEquals(listOf(1L), search("D1"))
+        assertEquals(listOf(2L, 3L), search("2025"))
+        assertEquals(listOf(1L), search("7", "food"))
+        assertEquals(emptyList<Long>(), search("2025", "food"))
+    }
 }
