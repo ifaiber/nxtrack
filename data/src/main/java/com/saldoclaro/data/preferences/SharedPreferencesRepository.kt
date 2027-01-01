@@ -23,6 +23,7 @@ class SharedPreferencesRepository(context: Context) : PreferencesRepository {
                 ?: MovementView.LIST,
             notifications = readNotifications(),
             appLock = storage.getBoolean("appLock", false),
+            widgetBudgetId = storage.getLong("widgetBudgetId", 0L).takeIf { it > 0L },
             reportLayout = ReportLayout.fromStored(storage.getString("reportOrder", null), storage.getString("reportHidden", null)),
             smallExpenseThresholds = CurrencyCode.entries.associateWith { currency ->
                 val options = currency.smallExpenseThresholds()
@@ -49,6 +50,7 @@ class SharedPreferencesRepository(context: Context) : PreferencesRepository {
             .putInt("monthStartDay", value.monthCycle.startDay)
             .putString("movementView", value.movementView.name)
             .putBoolean("appLock", value.appLock)
+            .putLong("widgetBudgetId", value.widgetBudgetId ?: 0L)
             .putBoolean(recurringReminderKey, value.notifications.recurringReminders)
             .putBoolean(liquidityAlertsKey, value.notifications.liquidityAlerts)
             .putBoolean(budgetAlertsKey, value.notifications.budgetAlerts)

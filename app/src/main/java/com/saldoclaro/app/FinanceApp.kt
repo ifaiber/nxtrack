@@ -494,6 +494,7 @@ internal fun FinanceApp(
                         enableBudgetsInAndroid = notifications.enableBudgets,
                         enableCardsInAndroid = notifications.enableCards,
                         enableAppLock = onEnableAppLock.takeIf { screenLock },
+                        budgets = data.budgets,
                     )
                 }
             }

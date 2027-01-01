@@ -1,0 +1,14 @@
+<resources>
+    <string name="widget_name">Available per day</string>
+    <string name="widget_description">Daily amount available in a budget and expense logging.</string>
+    <string name="widget_daily">%1$s per day</string>
+    <string name="widget_daily_estimate">≈ %1$s per day</string>
+    <string name="widget_excess">Shortfall · %1$s</string>
+    <string name="widget_unknown_amounts">Some amounts are yet to be set.</string>
+    <string name="widget_no_budget">No budget</string>
+    <string name="widget_not_started">Starts on %1$s</string>
+    <string name="widget_hidden">Open to view</string>
+    <string name="widget_budget">Widget budget</string>
+    <string name="widget_budget_automatic">Automatic</string>
+    <string name="widget_budget_hint">The home screen widget shows the daily amount available in this budget. With the app lock on it shows no names or amounts.</string>
+</resources>

@@ -73,10 +73,11 @@ internal object RecurringReminders {
         refreshAfterChange(context, finance, preferences)
     }
 
-    /** Brings the alerts that depend on the recorded data up to date. Call it after anything that changes them. */
+    /** Brings the widget and the alerts that depend on the recorded data up to date. Call it after anything that changes them. */
     suspend fun refreshAfterChange(
         context: Context, finance: FinanceUseCases, preferences: PreferencesRepository,
     ) = mutex.withLock {
+        QuickExpenseWidget.update(context, finance, preferences)
         syncLiquidity(context, finance, preferences)
         SpendingNotifications.sync(context, preferences.preferences.value, finance::loadSnapshot)
     }

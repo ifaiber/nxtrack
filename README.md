@@ -114,6 +114,16 @@ tarjeta con valor pendiente. Cada aviso se puede apagar en **Ajustes →
 Notificaciones**. La revisión usa alarmas inexactas, así que no hay hora fija.
 Al actualizar la app no se avisan los presupuestos que ya estaban pasados.
 
+## Widget de la pantalla de inicio
+
+El widget de NXTrack muestra cuánto queda disponible por día en un presupuesto
+(el mismo valor de Inicio), el exceso del período y un botón para registrar un
+gasto. El presupuesto se elige en **Ajustes → Registrar gasto**; en
+«Automático» se usa el general de la moneda principal, si lo hay. Con el bloqueo
+de la app activado no muestra nombres ni importes, y tanto el widget como el
+botón piden desbloquear. Se actualiza al cambiar los datos o los ajustes; el
+cambio de día puede tardar hasta una hora.
+
 ## Formato de moneda
 
 En **Opciones → Formato de moneda** puedes cambiar los separadores de miles y

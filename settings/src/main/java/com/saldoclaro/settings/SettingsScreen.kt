@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import com.saldoclaro.domain.model.AppLanguage
 import com.saldoclaro.domain.model.AppPalette
 import com.saldoclaro.domain.model.AppPreferences
+import com.saldoclaro.domain.model.Budget
 import com.saldoclaro.domain.model.CurrencyCode
 import com.saldoclaro.domain.model.LogoBackground
 import com.saldoclaro.domain.model.MonthCycle
@@ -114,6 +115,7 @@ fun SettingsSectionScreen(
     enableBudgetsInAndroid: (() -> Unit)?, enableCardsInAndroid: (() -> Unit)?,
     /** Null when the phone has no screen lock, which the app lock relies on. */
     enableAppLock: (() -> Unit)?,
+    budgets: List<Budget>,
 ) {
     val text = uiStrings()
     Page(text(section.title), onBack = onBack) {
@@ -168,6 +170,13 @@ fun SettingsSectionScreen(
                 } else {
                     TextButton(onClick = onAddQuickExpenseTile) { Text(text(Strings.string.quick_expense_add_tile)) }
                 }
+                // Zero stands for the automatic choice; a saved budget that no longer exists falls back to it.
+                Picker(text(Strings.string.widget_budget), listOf(0L) + budgets.map(Budget::id),
+                    budgets.find { it.id == value.widgetBudgetId }?.id ?: 0L,
+                    { id -> budgets.find { it.id == id }?.name ?: text(Strings.string.widget_budget_automatic) }) { id ->
+                    onChange(value.copy(widgetBudgetId = id.takeIf { it != 0L }))
+                }
+                Text(text(Strings.string.widget_budget_hint), style = MaterialTheme.typography.bodySmall)
             }
             SettingsSection.ABOUT -> Panel {
                 SaldoLogo(value.logoBackground, 48.dp)

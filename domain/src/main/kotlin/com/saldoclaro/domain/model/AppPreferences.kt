@@ -33,4 +33,6 @@ data class AppPreferences(
     val notifications: NotificationPreferences = NotificationPreferences(),
     val reportLayout: ReportLayout = ReportLayout(),
     val appLock: Boolean = false,
+    /** Null lets the widget choose the budget. */
+    val widgetBudgetId: Long? = null,
 )

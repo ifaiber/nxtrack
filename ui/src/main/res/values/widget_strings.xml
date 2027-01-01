@@ -1,0 +1,14 @@
+<resources>
+    <string name="widget_name">Disponible por día</string>
+    <string name="widget_description">Disponible diario de un presupuesto y registro de gastos.</string>
+    <string name="widget_daily">%1$s por día</string>
+    <string name="widget_daily_estimate">≈ %1$s por día</string>
+    <string name="widget_excess">Exceso · %1$s</string>
+    <string name="widget_unknown_amounts">Hay montos por definir.</string>
+    <string name="widget_no_budget">Sin presupuesto</string>
+    <string name="widget_not_started">Empieza el %1$s</string>
+    <string name="widget_hidden">Abrir para ver</string>
+    <string name="widget_budget">Presupuesto del widget</string>
+    <string name="widget_budget_automatic">Automático</string>
+    <string name="widget_budget_hint">El widget de la pantalla de inicio muestra el disponible diario de este presupuesto. Con el bloqueo activado no muestra nombres ni importes.</string>
+</resources>
