@@ -111,6 +111,7 @@ fun SettingsSectionScreen(
     section: SettingsSection, value: AppPreferences, version: String, onBack: () -> Unit,
     onChange: (AppPreferences) -> Unit, onAddQuickExpenseTile: (() -> Unit)?,
     enableRecurringInAndroid: (() -> Unit)?, enableLiquidityInAndroid: (() -> Unit)?,
+    enableBudgetsInAndroid: (() -> Unit)?, enableCardsInAndroid: (() -> Unit)?,
     /** Null when the phone has no screen lock, which the app lock relies on. */
     enableAppLock: (() -> Unit)?,
 ) {
@@ -157,7 +158,7 @@ fun SettingsSectionScreen(
                 }
             }
             SettingsSection.NOTIFICATIONS -> NotificationsPanel(value.notifications, { onChange(value.copy(notifications = it)) },
-                enableRecurringInAndroid, enableLiquidityInAndroid)
+                enableRecurringInAndroid, enableLiquidityInAndroid, enableBudgetsInAndroid, enableCardsInAndroid)
             SettingsSection.SECURITY -> SecurityPanel(value.appLock, enableAppLock) {
                 onChange(value.copy(appLock = false))
             }

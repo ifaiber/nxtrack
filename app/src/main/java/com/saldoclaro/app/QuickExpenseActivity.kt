@@ -2,6 +2,7 @@ package com.saldoclaro.app
 
 import android.content.Context
 import android.os.Bundle
+import android.util.Log
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.setContent
@@ -19,6 +20,7 @@ import com.saldoclaro.ui.FormHeader
 import com.saldoclaro.ui.uiStrings
 import com.saldoclaro.ui.R as Strings
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 internal class QuickExpenseActivity : ProtectedActivity() {
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(localizedContext(newBase))
@@ -56,12 +58,26 @@ internal class QuickExpenseActivity : ProtectedActivity() {
                             } else {
                                 QuickExpenseForm(snapshot, preferences.currency, ::finish) { expense ->
                                     app.container.finance.movements.save(expense)
+                                    refreshAlerts(app)
                                     Toast.makeText(this@QuickExpenseActivity, text(Strings.string.quick_expense_saved), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // The activity closes as soon as the expense is saved, so the work runs in the application's scope.
+    private fun refreshAlerts(app: SaldoClaroApplication) {
+        app.container.scope.launch {
+            try {
+                RecurringReminders.refreshAfterChange(app, app.container.finance, app.container.preferences)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w("SpendingNotifications", "Could not refresh alerts", error)
             }
         }
     }

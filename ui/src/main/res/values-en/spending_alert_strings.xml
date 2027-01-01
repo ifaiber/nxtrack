@@ -1,0 +1,10 @@
+<resources>
+    <string name="spending_budget_channel">Budget alerts</string>
+    <string name="spending_card_channel">Card payments</string>
+    <string name="spending_budget_title">%1$s budget</string>
+    <string name="spending_budget_near">You have used 80%% or more: %1$s of %2$s.</string>
+    <string name="spending_budget_reached">You reached the limit: %1$s of %2$s.</string>
+    <string name="spending_card_title">%1$s payment</string>
+    <string name="spending_card_due">Pay %1$s by %2$s (estimate).</string>
+    <string name="spending_card_overdue">Payment overdue: %1$s. The estimated due date was %2$s.</string>
+</resources>

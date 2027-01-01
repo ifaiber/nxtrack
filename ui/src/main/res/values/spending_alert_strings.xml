@@ -1,0 +1,10 @@
+<resources>
+    <string name="spending_budget_channel">Avisos de presupuesto</string>
+    <string name="spending_card_channel">Pagos de tarjeta</string>
+    <string name="spending_budget_title">Presupuesto %1$s</string>
+    <string name="spending_budget_near">Llevas el 80 %% o más: %1$s de %2$s.</string>
+    <string name="spending_budget_reached">Llegaste al límite: %1$s de %2$s.</string>
+    <string name="spending_card_title">Pago de %1$s</string>
+    <string name="spending_card_due">Paga %1$s hasta el %2$s (estimado).</string>
+    <string name="spending_card_overdue">Pago vencido: %1$s. La fecha límite estimada era el %2$s.</string>
+</resources>

@@ -51,6 +51,8 @@ class SharedPreferencesRepository(context: Context) : PreferencesRepository {
             .putBoolean("appLock", value.appLock)
             .putBoolean(recurringReminderKey, value.notifications.recurringReminders)
             .putBoolean(liquidityAlertsKey, value.notifications.liquidityAlerts)
+            .putBoolean(budgetAlertsKey, value.notifications.budgetAlerts)
+            .putBoolean(cardPaymentsKey, value.notifications.cardPayments)
             .also { editor ->
                 value.smallExpenseThresholds.forEach { (currency, threshold) ->
                     editor.putLong("smallExpenses_${currency.name}", threshold)
@@ -62,6 +64,8 @@ class SharedPreferencesRepository(context: Context) : PreferencesRepository {
     private fun readNotifications() = NotificationPreferences(
         recurringReminders = storage.getBoolean(recurringReminderKey, true),
         liquidityAlerts = storage.getBoolean(liquidityAlertsKey, true),
+        budgetAlerts = storage.getBoolean(budgetAlertsKey, true),
+        cardPayments = storage.getBoolean(cardPaymentsKey, true),
     )
 
     private fun readMoneyFormat() = MoneyFormat(
@@ -81,5 +85,7 @@ class SharedPreferencesRepository(context: Context) : PreferencesRepository {
     private companion object {
         const val recurringReminderKey = "notify_recurring_reminders"
         const val liquidityAlertsKey = "notify_liquidity_alerts"
+        const val budgetAlertsKey = "notify_budget_alerts"
+        const val cardPaymentsKey = "notify_card_payments"
     }
 }

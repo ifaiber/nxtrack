@@ -106,6 +106,14 @@ gasto desde esa cuenta. No calcula intereses ni vencimientos, y una cuenta
 existente no puede convertirse en préstamo ni dejar de serlo. Un respaldo con
 préstamos no se puede importar en versiones anteriores de la app.
 
+## Avisos de presupuesto y de tarjeta
+
+La app avisa una vez cuando lo gastado en el período llega al 80 % y otra al
+100 % de un presupuesto, y desde tres días antes del vencimiento estimado de una
+tarjeta con valor pendiente. Cada aviso se puede apagar en **Ajustes →
+Notificaciones**. La revisión usa alarmas inexactas, así que no hay hora fija.
+Al actualizar la app no se avisan los presupuestos que ya estaban pasados.
+
 ## Formato de moneda
 
 En **Opciones → Formato de moneda** puedes cambiar los separadores de miles y

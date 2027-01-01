@@ -15,6 +15,8 @@ enum class LogoBackground { PETROL, NAVY, FOREST, BURGUNDY }
 data class NotificationPreferences(
     val recurringReminders: Boolean = true,
     val liquidityAlerts: Boolean = true,
+    val budgetAlerts: Boolean = true,
+    val cardPayments: Boolean = true,
 )
 
 data class AppPreferences(

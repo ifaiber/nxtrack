@@ -11,47 +11,54 @@ import com.saldoclaro.domain.model.NotificationPreferences
 internal class NotificationAccess(
     val recurringEnabled: Boolean,
     val liquidityEnabled: Boolean,
+    val budgetsEnabled: Boolean,
+    val cardsEnabled: Boolean,
     val enableRecurring: (() -> Unit)?,
     val enableLiquidity: (() -> Unit)?,
+    val enableBudgets: (() -> Unit)?,
+    val enableCards: (() -> Unit)?,
     val refresh: () -> Unit,
 )
 
 @Composable
 internal fun rememberNotificationAccess(settings: NotificationPreferences): NotificationAccess {
     val context = LocalContext.current
-    var notificationsEnabled by remember { mutableStateOf(RecurringReminders.enabled(context)) }
-    var liquidityNotificationsEnabled by remember { mutableStateOf(LiquidityNotifications.enabled(context)) }
+    var recurring by remember { mutableStateOf(RecurringReminders.enabled(context)) }
+    var liquidity by remember { mutableStateOf(LiquidityNotifications.enabled(context)) }
+    var budgets by remember { mutableStateOf(SpendingNotifications.enabled(context, SpendingNotifications.BUDGETS)) }
+    var cards by remember { mutableStateOf(SpendingNotifications.enabled(context, SpendingNotifications.CARDS)) }
     val refresh = {
-        notificationsEnabled = RecurringReminders.enabled(context)
-        liquidityNotificationsEnabled = LiquidityNotifications.enabled(context)
+        recurring = RecurringReminders.enabled(context)
+        liquidity = LiquidityNotifications.enabled(context)
+        budgets = SpendingNotifications.enabled(context, SpendingNotifications.BUDGETS)
+        cards = SpendingNotifications.enabled(context, SpendingNotifications.CARDS)
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
     LaunchedEffect(context) {
         val permissions = context.getSharedPreferences("notification_permissions", Context.MODE_PRIVATE)
         if (!permissions.getBoolean("requested_on_start", false) && RecurringReminders.needsPermission(context) &&
-            (settings.recurringReminders || settings.liquidityAlerts)
+            (settings.recurringReminders || settings.liquidityAlerts || settings.budgetAlerts || settings.cardPayments)
         ) {
             permissions.edit().putBoolean("requested_on_start", true).apply()
             permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
     }
-    val enableRecurring: (() -> Unit)? = if (notificationsEnabled) null else {
+    // Null when there is nothing to allow.
+    fun enable(enabled: Boolean, openSettings: (Context) -> Unit): (() -> Unit)? = if (enabled) null else {
         {
             if (RecurringReminders.needsPermission(context)) {
                 permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             } else {
-                RecurringReminders.openSettings(context)
+                openSettings(context)
             }
         }
     }
-    val enableLiquidity: (() -> Unit)? = if (liquidityNotificationsEnabled) null else {
-        {
-            if (RecurringReminders.needsPermission(context)) {
-                permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                LiquidityNotifications.openSettings(context)
-            }
-        }
-    }
-    return NotificationAccess(notificationsEnabled, liquidityNotificationsEnabled, enableRecurring, enableLiquidity, refresh)
+    return NotificationAccess(
+        recurring, liquidity, budgets, cards,
+        enable(recurring, RecurringReminders::openSettings),
+        enable(liquidity, LiquidityNotifications::openSettings),
+        enable(budgets) { SpendingNotifications.openSettings(it, SpendingNotifications.BUDGETS) },
+        enable(cards) { SpendingNotifications.openSettings(it, SpendingNotifications.CARDS) },
+        refresh,
+    )
 }

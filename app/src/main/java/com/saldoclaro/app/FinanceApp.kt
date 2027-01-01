@@ -230,18 +230,19 @@ internal fun FinanceApp(
         notifications.refresh()
         change { RecurringReminders.refresh(context, finance, container.preferences) }
     }
-    LaunchedEffect(data, loadedRecurrence, preferences.monthCycle, calendarDay,
-        preferences.notifications.liquidityAlerts, notifications.liquidityEnabled) {
+    LaunchedEffect(data, loadedRecurrence, preferences.monthCycle, calendarDay, preferences.notifications,
+        notifications.liquidityEnabled, notifications.budgetsEnabled, notifications.cardsEnabled) {
         if (loadedRecurrence == null) return@LaunchedEffect
         try {
-            RecurringReminders.syncLiquidity(context, finance, container.preferences)
+            RecurringReminders.refreshAfterChange(context, finance, container.preferences)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            android.util.Log.w("LiquidityNotifications", "Could not refresh liquidity alerts", error)
+            android.util.Log.w("FinanceAlerts", "Could not refresh alerts", error)
         }
     }
-    LaunchedEffect(recurrence, preferences.notifications, notifications.recurringEnabled, notifications.liquidityEnabled) {
+    LaunchedEffect(recurrence, preferences.notifications, notifications.recurringEnabled, notifications.liquidityEnabled,
+        notifications.budgetsEnabled, notifications.cardsEnabled) {
         try {
             RecurringReminders.sync(context, finance, container.preferences)
         } catch (cancelled: CancellationException) {
@@ -490,6 +491,8 @@ internal fun FinanceApp(
                         },
                         enableRecurringInAndroid = notifications.enableRecurring,
                         enableLiquidityInAndroid = notifications.enableLiquidity,
+                        enableBudgetsInAndroid = notifications.enableBudgets,
+                        enableCardsInAndroid = notifications.enableCards,
                         enableAppLock = onEnableAppLock.takeIf { screenLock },
                     )
                 }

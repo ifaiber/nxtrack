@@ -18,9 +18,14 @@ import com.saldoclaro.domain.assistant.AssistantService
 import com.saldoclaro.domain.assistant.AssistantServiceStore
 import com.saldoclaro.domain.repository.PreferencesRepository
 import com.saldoclaro.domain.usecase.FinanceUseCases
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /** Composition root: the only place that knows which implementation backs each domain port. */
 internal class AppContainer(private val context: Context) {
+    /** For work that must outlive the screen that starts it. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val appLock = AppLockState()
     val preferences: PreferencesRepository by lazy { SharedPreferencesRepository(context) }
     val finance by lazy { FinanceUseCases(openFinanceStore(context), JsonBackupCodec()) }

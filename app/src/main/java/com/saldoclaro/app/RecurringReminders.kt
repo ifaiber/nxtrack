@@ -70,15 +70,23 @@ internal object RecurringReminders {
     suspend fun refresh(context: Context, finance: FinanceUseCases, preferences: PreferencesRepository) {
         finance.recurrences.processDue()
         sync(context, finance, preferences)
-        syncLiquidity(context, finance, preferences)
+        refreshAfterChange(context, finance, preferences)
     }
 
-    suspend fun syncLiquidity(
+    /** Brings the alerts that depend on the recorded data up to date. Call it after anything that changes them. */
+    suspend fun refreshAfterChange(
         context: Context, finance: FinanceUseCases, preferences: PreferencesRepository,
     ) = mutex.withLock {
+        syncLiquidity(context, finance, preferences)
+        SpendingNotifications.sync(context, preferences.preferences.value, finance::loadSnapshot)
+    }
+
+    private suspend fun syncLiquidity(
+        context: Context, finance: FinanceUseCases, preferences: PreferencesRepository,
+    ) {
         if (!preferences.preferences.value.notifications.liquidityAlerts || !LiquidityNotifications.enabled(context)) {
             LiquidityNotifications.clear(context)
-            return@withLock
+            return
         }
         val data = finance.loadSnapshot()
         val date = LocalDate.now()
@@ -106,8 +114,11 @@ internal object RecurringReminders {
                 scheduledDay?.let { recurrenceTime(it, rule.template.minuteOfDay, now.zone) }
             }
         val delayed = state.pending.asSequence().mapNotNull { it.reminderDay }.filter { notifications && it > day }
-        val liquidityCheck = sequenceOf(day + 1).filter { settings.liquidityAlerts && LiquidityNotifications.enabled(context) }
-        val reminderTimes = (delayed + liquidityCheck).map { recurrenceTime(it, null, now.zone) }
+        val dailyCheck = sequenceOf(day + 1).filter {
+            settings.liquidityAlerts && LiquidityNotifications.enabled(context) ||
+                SpendingNotifications.active(context, settings)
+        }
+        val reminderTimes = (delayed + dailyCheck).map { recurrenceTime(it, null, now.zone) }
         val next = (upcoming + reminderTimes).minOrNull()
         alarm.cancel(intent)
         if (next != null) {

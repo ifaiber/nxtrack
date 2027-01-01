@@ -19,6 +19,8 @@ internal fun NotificationsPanel(
     onChange: (NotificationPreferences) -> Unit,
     enableRecurringInAndroid: (() -> Unit)?,
     enableLiquidityInAndroid: (() -> Unit)?,
+    enableBudgetsInAndroid: (() -> Unit)?,
+    enableCardsInAndroid: (() -> Unit)?,
 ) {
     val text = uiStrings()
     Panel {
@@ -31,6 +33,16 @@ internal fun NotificationsPanel(
             onChange(value.copy(liquidityAlerts = it))
         }
         if (value.liquidityAlerts && enableLiquidityInAndroid != null) AndroidNotificationAction(enableLiquidityInAndroid)
+        HorizontalDivider()
+        PreferenceSwitch(text(Strings.string.spending_budget_channel), value.budgetAlerts) {
+            onChange(value.copy(budgetAlerts = it))
+        }
+        if (value.budgetAlerts && enableBudgetsInAndroid != null) AndroidNotificationAction(enableBudgetsInAndroid)
+        HorizontalDivider()
+        PreferenceSwitch(text(Strings.string.spending_card_channel), value.cardPayments) {
+            onChange(value.copy(cardPayments = it))
+        }
+        if (value.cardPayments && enableCardsInAndroid != null) AndroidNotificationAction(enableCardsInAndroid)
         Text(text(Strings.string.notification_settings_hint), style = MaterialTheme.typography.bodySmall)
     }
 }
