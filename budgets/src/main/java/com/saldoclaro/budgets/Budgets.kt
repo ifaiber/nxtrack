@@ -19,7 +19,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.saldoclaro.core.*
+import com.saldoclaro.domain.model.*
+import com.saldoclaro.domain.rules.*
 import com.saldoclaro.ui.*
 import java.time.LocalDate
 import java.time.YearMonth

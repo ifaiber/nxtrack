@@ -1,5 +1,6 @@
 package com.saldoclaro.backup
 
+import com.saldoclaro.domain.usecase.BackupUseCases
 import com.saldoclaro.ui.R as Strings
 import com.saldoclaro.ui.uiStrings
 import com.saldoclaro.ui.UiStrings
@@ -13,9 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import com.saldoclaro.core.BackupCodec
-import com.saldoclaro.core.FinanceRepository
-import com.saldoclaro.core.FinanceSnapshot
+import com.saldoclaro.domain.model.FinanceSnapshot
 import com.saldoclaro.ui.FormHeader
 import com.saldoclaro.ui.Page
 import com.saldoclaro.ui.Panel
@@ -29,11 +28,14 @@ import java.time.LocalDate
 
 private const val MAX_BACKUP_BYTES = 32 * 1024 * 1024
 
+/** A file problem whose message is already localized. */
+private class BackupFileException(message: String) : Exception(message)
+
 @Composable
-fun BackupMenu(repository: FinanceRepository, onStatus: (String) -> Unit) {
+fun BackupMenu(backups: BackupUseCases, onStatus: (String) -> Unit) {
     val text = uiStrings()
     var expanded by remember { mutableStateOf(false) }
-    BackupActions(repository, onStatus) { busy, open, export ->
+    BackupActions(backups, onStatus) { busy, open, export ->
         Box {
             IconButton(onClick = { expanded = true }, enabled = !busy) {
                 Icon(painterResource(Strings.drawable.ic_backup_cloud),
@@ -54,9 +56,9 @@ fun BackupMenu(repository: FinanceRepository, onStatus: (String) -> Unit) {
 }
 
 @Composable
-fun BackupScreen(repository: FinanceRepository, onBack: () -> Unit, onStatus: (String) -> Unit) {
+fun BackupScreen(backups: BackupUseCases, onBack: () -> Unit, onStatus: (String) -> Unit) {
     val text = uiStrings()
-    BackupActions(repository, onStatus) { busy, open, export ->
+    BackupActions(backups, onStatus) { busy, open, export ->
         BackHandler(enabled = busy) {}
         Page(text(Strings.string.settings_backup), onBack = { if (!busy) onBack() }) {
             Panel {
@@ -70,7 +72,7 @@ fun BackupScreen(repository: FinanceRepository, onBack: () -> Unit, onStatus: (S
 
 @Composable
 private fun BackupActions(
-    repository: FinanceRepository, onStatus: (String) -> Unit,
+    backups: BackupUseCases, onStatus: (String) -> Unit,
     content: @Composable (busy: Boolean, open: () -> Unit, export: () -> Unit) -> Unit,
 ) {
     val text = uiStrings()
@@ -86,8 +88,10 @@ private fun BackupActions(
                 operation()
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (failure: BackupFileException) {
+                onStatus(failure.message.orEmpty())
             } catch (invalid: IllegalArgumentException) {
-                onStatus(text.errorMessage(invalid.message, error))
+                onStatus(text.errorMessage(invalid, error))
             } catch (_: Exception) {
                 onStatus(error)
             } finally {
@@ -99,13 +103,14 @@ private fun BackupActions(
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) runBackupOperation(text(Strings.string.copy_no_se_pudo_leer_el_archivo)) {
             pending = withContext(Dispatchers.IO) {
-                requireNotNull(resolver.openInputStream(uri)) { text(Strings.string.copy_no_se_pudo_abrir_el_archivo) }.use { stream ->
-                    BackupCodec.decode(stream.readBackup(text))
+                (resolver.openInputStream(uri)
+                    ?: throw BackupFileException(text(Strings.string.copy_no_se_pudo_abrir_el_archivo))).use { stream ->
+                    backups.decode(stream.readBackup(text))
                 }
             }
         }
     }
-    val export = rememberBackupExport(repository, onStatus)
+    val export = rememberBackupExport(backups, onStatus)
 
     content(busy || export.busy, { if (!busy && !export.busy) open.launch(arrayOf("*/*")) }, export.open)
 
@@ -122,7 +127,7 @@ private fun BackupActions(
                 Button(onClick = {
                     pending = null
                     runBackupOperation(text(Strings.string.copy_no_se_pudo_importar_el_respaldo_se_conservaron_tus_datos)) {
-                        repository.restore(data)
+                        backups.restore(data)
                         onStatus(text(Strings.string.backup_imported_count, data.movements.size))
                     }
                 }) { Text(text(Strings.string.copy_reemplazar_e_importar)) }
@@ -134,7 +139,7 @@ private fun BackupActions(
 data class BackupExportAction(val busy: Boolean, val open: () -> Unit)
 
 @Composable
-fun rememberBackupExport(repository: FinanceRepository, onStatus: (String) -> Unit): BackupExportAction {
+fun rememberBackupExport(backups: BackupUseCases, onStatus: (String) -> Unit): BackupExportAction {
     val text = uiStrings()
     val resolver = LocalContext.current.contentResolver
     val scope = rememberCoroutineScope()
@@ -144,19 +149,24 @@ fun rememberBackupExport(repository: FinanceRepository, onStatus: (String) -> Un
             busy = true
             val error = text(Strings.string.copy_no_se_pudo_guardar_el_respaldo)
             try {
-                val data = repository.backup()
+                val data = backups.snapshot()
                 withContext(Dispatchers.IO) {
-                    val bytes = BackupCodec.encode(data).toByteArray(Charsets.UTF_8)
-                    require(bytes.size <= MAX_BACKUP_BYTES) { text(Strings.string.copy_el_respaldo_supera_el_tamano_maximo_de_32_mb) }
-                    requireNotNull(resolver.openOutputStream(uri, "wt")) { text(Strings.string.copy_no_se_pudo_abrir_el_destino) }.use {
+                    val bytes = backups.encode(data).toByteArray(Charsets.UTF_8)
+                    if (bytes.size > MAX_BACKUP_BYTES) {
+                        throw BackupFileException(text(Strings.string.copy_el_respaldo_supera_el_tamano_maximo_de_32_mb))
+                    }
+                    (resolver.openOutputStream(uri, "wt")
+                        ?: throw BackupFileException(text(Strings.string.copy_no_se_pudo_abrir_el_destino))).use {
                         it.write(bytes)
                     }
                 }
                 onStatus(text(Strings.string.copy_respaldo_exportado))
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (failure: BackupFileException) {
+                onStatus(failure.message.orEmpty())
             } catch (invalid: IllegalArgumentException) {
-                onStatus(text.errorMessage(invalid.message, error))
+                onStatus(text.errorMessage(invalid, error))
             } catch (_: Exception) {
                 onStatus(error)
             } finally {
@@ -173,7 +183,9 @@ private fun InputStream.readBackup(text: UiStrings): String {
     while (true) {
         val count = read(buffer)
         if (count == -1) break
-        require(data.size() + count <= MAX_BACKUP_BYTES) { text(Strings.string.copy_el_archivo_supera_el_tamano_maximo_de_32_mb) }
+        if (data.size() + count > MAX_BACKUP_BYTES) {
+            throw BackupFileException(text(Strings.string.copy_el_archivo_supera_el_tamano_maximo_de_32_mb))
+        }
         data.write(buffer, 0, count)
     }
     return data.toString(Charsets.UTF_8.name()).removePrefix("\uFEFF")

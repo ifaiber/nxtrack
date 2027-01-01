@@ -23,8 +23,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.saldoclaro.core.HexIconColor
-import com.saldoclaro.core.IconBackground
+import com.saldoclaro.domain.model.HexIconColor
+import com.saldoclaro.domain.model.IconBackground
 
 @Composable
 internal fun IconColorPicker(color: IconBackground, onColorChange: (HexIconColor) -> Unit) {

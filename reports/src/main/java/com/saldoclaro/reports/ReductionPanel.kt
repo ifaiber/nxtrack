@@ -8,7 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.saldoclaro.core.ReductionSummary
+import com.saldoclaro.domain.rules.ReductionSummary
 import com.saldoclaro.ui.Panel
 import com.saldoclaro.ui.money
 import com.saldoclaro.ui.uiStrings

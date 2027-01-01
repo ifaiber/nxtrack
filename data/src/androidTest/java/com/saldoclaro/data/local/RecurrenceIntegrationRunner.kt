@@ -1,0 +1,257 @@
+package com.saldoclaro.data.local
+
+import android.app.Activity
+import android.app.Instrumentation
+import android.os.Bundle
+import androidx.room.Room
+import com.saldoclaro.data.backup.JsonBackupCodec
+import com.saldoclaro.domain.model.*
+import com.saldoclaro.domain.usecase.FinanceUseCases
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.runBlocking
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+class RecurrenceIntegrationRunner : Instrumentation() {
+    private val codec = JsonBackupCodec()
+
+    override fun onCreate(arguments: Bundle?) {
+        super.onCreate(arguments)
+        start()
+    }
+
+    override fun onStart() {
+        try {
+            runBlocking {
+                withFinance { verifyAutomaticCatchUp(it) }
+                withFinance { verifyManualConfirmationAndSeries(it) }
+                withFinance { verifyVariableExpenseAndPause(it) }
+                withFinance { verifySuggestionAndCurrentBalance(it) }
+                withFinance { verifyReconciliation(it) }
+                withFinance { verifyCategoryDeletion(it) }
+                withFinance { verifyVariableTransfer(it) }
+                withFinance { verifyScheduledExternalTransfer(it) }
+            }
+            finish(Activity.RESULT_OK, Bundle().apply { putString("stream", "8 finance integration checks passed\n") })
+        } catch (failure: Exception) {
+            finish(Activity.RESULT_CANCELED, Bundle().apply { putString("stream", failure.stackTraceToString()) })
+        }
+    }
+
+    private suspend fun verifyScheduledExternalTransfer(finance: FinanceUseCases) {
+        val scheduledDay = today()
+        val movement = Movement(type = MovementType.TRANSFER, accountId = 1, amountMinor = 12_500,
+            day = scheduledDay, minuteOfDay = 14 * 60 + 10, externalRecipient = "Proveedor")
+        val settings = RepeatSettings(RecurrenceMode.AUTOMATIC, firstDay = scheduledDay, remaining = 1)
+        finance.recurrences.schedule(movement, settings)
+        val executionTime = recurrenceTime(scheduledDay, movement.minuteOfDay, ZoneId.systemDefault())
+        finance.recurrences.processDue(executionTime.minusSeconds(1))
+        check(finance.loadSnapshot().movements.isEmpty())
+        finance.recurrences.processDue(executionTime)
+        finance.recurrences.processDue(executionTime.plusMinutes(1))
+        val result = finance.loadSnapshot()
+        check(result.movements.single().externalRecipient == "Proveedor")
+        check(result.balance(result.accounts.single()) == -12_500L)
+    }
+
+    private fun endOfDay(day: Long): ZonedDateTime =
+        recurrenceTime(day, 23 * 60 + 59, ZoneId.systemDefault())
+
+    private suspend fun verifyVariableTransfer(finance: FinanceUseCases) {
+        finance.accounts.save(Account(name = "Dólares", type = AccountType.BANK, currency = CurrencyCode.USD, openingMinor = 0))
+        val destination = finance.loadSnapshot().accounts.single { it.currency == CurrencyCode.USD }
+        val start = today() + 1
+        val template = Movement(type = MovementType.TRANSFER, accountId = 1, destinationId = destination.id,
+            amountMinor = 0, day = start - 1)
+        val settings = RepeatSettings(RecurrenceMode.MANUAL, firstDay = start, variableAmount = true)
+        finance.recurrences.schedule(template, settings)
+        finance.recurrences.processDue(endOfDay(start))
+        val snapshot = finance.loadSnapshot()
+        check(snapshot.movements.isEmpty())
+        val pending = snapshot.recurrence.pending.single()
+        check(pending.variableAmount && pending.template.receivedMinor == null)
+        check(runCatching { finance.recurrences.resolve(pending.ruleId, start, pending.template.copy(amountMinor = 40_000)) }
+            .exceptionOrNull() is IllegalArgumentException)
+        finance.recurrences.resolve(pending.ruleId, start, pending.template.copy(amountMinor = 40_000, receivedMinor = 1_000))
+        val confirmed = finance.loadSnapshot()
+        check(confirmed.recurrence.pending.isEmpty())
+        check(confirmed.balance(confirmed.accounts.single { it.id == 1L }) == -40_000L)
+        check(confirmed.balance(destination) == 1_000L)
+    }
+
+    private suspend fun verifyCategoryDeletion(finance: FinanceUseCases) {
+        val unused = Category("UNUSED", "Sin uso", MovementType.EXPENSE, CategoryIcon.GENERAL)
+        val child = unused.copy(id = "CHILD", parentId = "RENT")
+        finance.categories.save(unused)
+        finance.categories.save(child)
+        check(runCatching { finance.categories.delete("RENT") }.exceptionOrNull() is IllegalArgumentException)
+        finance.categories.delete(unused.id)
+        check(unused.id !in finance.loadSnapshot().categoryById)
+
+        val posted = expense(today()).copy(subcategory = child.id)
+        finance.movements.save(posted)
+        check(runCatching { finance.categories.delete(child.id) }.exceptionOrNull() is IllegalArgumentException)
+        val movement = finance.loadSnapshot().movements.single()
+        finance.movements.delete(movement, SeriesScope.SINGLE)
+
+        val budget = Budget(name = "Prueba", currency = CurrencyCode.COP, limitMinor = 10_000, directCategoryIds = setOf(child.id))
+        finance.budgets.save(budget)
+        check(runCatching { finance.categories.delete(child.id) }.exceptionOrNull() is IllegalArgumentException)
+        finance.budgets.delete(finance.loadSnapshot().budgets.single())
+
+        finance.recurrences.schedule(posted, RepeatSettings(RecurrenceMode.MANUAL, firstDay = today() + 1))
+        check(runCatching { finance.categories.delete(child.id) }.exceptionOrNull() is IllegalArgumentException)
+        check(child.id in finance.loadSnapshot().categoryById)
+    }
+
+    private suspend fun verifyReconciliation(finance: FinanceUseCases) {
+        val day = today()
+        finance.movements.save(expense(day - 1))
+        check(finance.accounts.reconcile(1, day, -1_500, 0, true) == ReconciliationResult.BALANCE_CHANGED)
+        check(finance.loadSnapshot().reconciliations.isEmpty())
+        check(runCatching { finance.accounts.reconcile(1, day, -1_500, -1_000, false) }.isFailure)
+        check(finance.accounts.reconcile(1, day, -1_500, -1_000, true) == ReconciliationResult.SAVED)
+        check(finance.accounts.reconcile(1, day, -1_500, -1_000, true) == ReconciliationResult.SAVED)
+        val saved = finance.loadSnapshot()
+        check(saved.reconciliations.single().adjustmentMinor == -500L)
+        check(saved.movements.single().amountMinor == 1_000L)
+        check(saved.balanceAt(saved.accounts.single(), day - 1) == -1_000L)
+        check(saved.balanceAt(saved.accounts.single(), day) == -1_500L)
+        finance.backups.restore(codec.decode(codec.encode(saved)))
+        check(finance.loadSnapshot() == saved)
+        finance.accounts.save(saved.accounts.single(), currentBalance = 500)
+        check(finance.loadSnapshot().let { it.balanceAt(it.accounts.single(), day) } == 500L)
+    }
+
+    private suspend fun verifySuggestionAndCurrentBalance(finance: FinanceUseCases) {
+        val today = today()
+        val history = expense(today - 5)
+        finance.movements.save(history)
+        val future = expense(today + 1)
+        finance.movements.save(future)
+        finance.recurrences.schedule(history, RepeatSettings(RecurrenceMode.MANUAL, firstDay = today + 2))
+        val scheduled = finance.loadSnapshot()
+        check(scheduled.movements.size == 2)
+        check(scheduled.recurrence.rules.single().template.day == today + 2)
+        check(scheduled.movements.none { it.occurrence != null })
+        finance.accounts.save(scheduled.accounts.single(), currentBalance = 4_000L)
+        val adjusted = finance.loadSnapshot()
+        check(adjusted.balanceAt(adjusted.accounts.single(), today) == 4_000L)
+        check(adjusted.balance(adjusted.accounts.single()) == 3_000L)
+    }
+
+    private suspend fun withFinance(checks: suspend (FinanceUseCases) -> Unit) {
+        val db = Room.inMemoryDatabaseBuilder(targetContext, FinanceDatabase::class.java).build()
+        try {
+            val finance = FinanceUseCases(RoomFinanceStore(db), codec)
+            finance.backups.restore(FinanceSnapshot(
+                accounts = listOf(Account(1, "Principal", AccountType.BANK, CurrencyCode.COP, 0)),
+                categories = listOf(Category("RENT", "Arriendo", MovementType.EXPENSE, CategoryIcon.HOME))
+            ))
+            checks(finance)
+        } finally {
+            db.close()
+        }
+    }
+
+    private suspend fun verifyAutomaticCatchUp(finance: FinanceUseCases) {
+        val original = expense(day(1, 31))
+        finance.movements.save(original, RepeatSettings(RecurrenceMode.AUTOMATIC))
+        coroutineScope {
+            List(2) { async { finance.recurrences.processDue(endOfDay(day(4, 30))) } }.awaitAll()
+        }
+        val catchUp = finance.loadSnapshot()
+        check(catchUp.movements.map(Movement::day).sorted() == listOf(day(1, 31), day(2, 28), day(3, 31), day(4, 30)))
+        check(catchUp.movements.map { it.occurrence?.ruleId }.distinct().single() == catchUp.recurrence.rules.single().id)
+
+        val february = catchUp.movements.single { it.day == day(2, 28) }
+        finance.movements.edit(february.copy(amountMinor = 2_000), SeriesScope.THIS_AND_FUTURE)
+        val edited = finance.loadSnapshot()
+        check(edited.movements.associate { it.day to it.amountMinor } ==
+            mapOf(day(1, 31) to 1_000L, day(2, 28) to 2_000L, day(3, 31) to 2_000L, day(4, 30) to 2_000L))
+
+        val march = edited.movements.single { it.day == day(3, 31) }
+        finance.movements.delete(march, SeriesScope.SINGLE)
+        finance.recurrences.processDue(endOfDay(day(5, 31)))
+        val may = finance.loadSnapshot()
+        check(may.movements.none { it.day == day(3, 31) })
+        check(may.movements.single { it.day == day(5, 31) }.amountMinor == 2_000L)
+    }
+
+    private suspend fun verifyManualConfirmationAndSeries(finance: FinanceUseCases) {
+        finance.movements.save(expense(day(1, 15)), RepeatSettings(RecurrenceMode.MANUAL))
+        finance.recurrences.processDue(endOfDay(day(4, 30)))
+        val due = finance.loadSnapshot()
+        check(due.movements.size == 1)
+        check(due.recurrence.pending.map { it.template.day } == listOf(day(2, 15), day(3, 15), day(4, 15)))
+
+        val march = due.recurrence.pending.single { it.template.day == day(3, 15) }
+        val confirmed = march.template.copy(day = day(4, 20))
+        val successes = coroutineScope {
+            List(2) {
+                async {
+                    try {
+                        finance.recurrences.resolve(march.ruleId, march.template.day, confirmed)
+                        true
+                    } catch (_: IllegalArgumentException) {
+                        false
+                    }
+                }
+            }.awaitAll()
+        }
+        check(successes.count { it } == 1)
+        val saved = finance.loadSnapshot().movements.single { it.day == confirmed.day }
+        check(saved.occurrence == SeriesOccurrence(march.ruleId, day(3, 15)))
+        finance.movements.edit(saved.copy(amountMinor = 3_000), SeriesScope.THIS_AND_FUTURE)
+        val edited = finance.loadSnapshot()
+        check(edited.recurrence.pending.associate { it.template.day to it.template.amountMinor } ==
+            mapOf(day(2, 15) to 1_000L, day(4, 15) to 3_000L))
+        check(edited == codec.decode(codec.encode(edited)))
+
+        finance.movements.delete(saved, SeriesScope.THIS_AND_FUTURE)
+        finance.recurrences.processDue(endOfDay(day(6, 30)))
+        val stopped = finance.loadSnapshot()
+        check(stopped.movements.single().day == day(1, 15))
+        check(stopped.recurrence.pending.single().template.day == day(2, 15))
+        check(stopped.recurrence.rules.single().remaining == 0)
+    }
+
+    private suspend fun verifyVariableExpenseAndPause(finance: FinanceUseCases) {
+        finance.movements.save(expense(day(1, 5)).copy(amountMinor = 0), RepeatSettings(
+            RecurrenceMode.MANUAL, remaining = 2, variableAmount = true, monthEnd = MonthEnd.LAST_WEEKDAY
+        ))
+        val initial = finance.loadSnapshot()
+        check(initial.movements.isEmpty())
+        val rule = initial.recurrence.rules.single()
+        check(rule.template.day == day(1, 30))
+        finance.recurrences.pause(rule.id, true, day(1, 10), day(3, 3))
+        finance.recurrences.processDue(endOfDay(day(2, 28)))
+        check(finance.loadSnapshot().recurrence.pending.isEmpty())
+        finance.recurrences.processDue(endOfDay(day(4, 15)))
+        val resumed = finance.loadSnapshot()
+        check(resumed.movements.isEmpty())
+        val pending = resumed.recurrence.pending.single()
+        check(pending.variableAmount && pending.template.day == day(3, 31))
+        check(resumed.recurrence.rules.single().remaining == 1)
+        try {
+            finance.recurrences.resolve(rule.id, pending.template.day, pending.template)
+            error("A variable expense with no amount was posted")
+        } catch (_: IllegalArgumentException) {
+            check(finance.loadSnapshot().recurrence.pending.single() == pending)
+        }
+        finance.recurrences.resolve(rule.id, pending.template.day, pending.template.copy(amountMinor = 1_500))
+        check(finance.loadSnapshot().movements.single().amountMinor == 1_500L)
+        finance.recurrences.processDue(endOfDay(day(6, 30)))
+        val final = finance.loadSnapshot()
+        check(final.recurrence.pending.single().template.day == day(4, 30))
+        check(final.recurrence.rules.single().remaining == 0)
+    }
+
+    private fun expense(day: Long) = Movement(type = MovementType.EXPENSE, accountId = 1, amountMinor = 1_000,
+        category = "RENT", day = day)
+
+    private fun day(month: Int, date: Int): Long = LocalDate.of(2026, month, date).toEpochDay()
+}

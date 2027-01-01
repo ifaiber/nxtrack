@@ -4,12 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import java.util.Locale
-import com.saldoclaro.core.*
-
-enum class AppLanguage(val tag: String, val displayName: String) {
-    SPANISH("es-CO", "Español"),
-    ENGLISH("en-US", "English"),
-}
+import com.saldoclaro.domain.model.*
 
 class UiStrings(private val context: Context, val locale: Locale) {
     operator fun invoke(id: Int, vararg values: Any?): String =
@@ -105,42 +100,56 @@ fun UiStrings.label(value: BudgetUnit): String = invoke(when (value) {
 fun UiStrings.movementTitle(data: FinanceSnapshot, movement: Movement): String =
     data.categoryById[movement.category]?.name ?: label(movement.type)
 
-fun UiStrings.errorMessage(message: String?, fallback: String): String {
-    val resource = when (message) {
-        "La cuenta ya no está disponible." -> R.string.error_missing_account
-        "Escribe un nombre de hasta 50 caracteres." -> R.string.error_name
-        "Revisa el límite de crédito." -> R.string.error_credit
-        "Escribe hasta 500 caracteres en detalles." -> R.string.error_details
-        "La moneda de una cuenta existente se conserva." -> R.string.error_currency
-        "El ajuste excede el rango permitido para el saldo inicial." -> R.string.error_opening_balance
-        "Revisa el saldo actual." -> R.string.error_balance
-        "Crea un movimiento nuevo para programar la repetición." -> R.string.error_repeat_new
-        "Introduce un importe mayor que cero." -> R.string.error_positive
-        "Revisa la hora." -> R.string.error_time
-        "Selecciona una cuenta." -> R.string.error_select_account
-        "La cuenta está archivada." -> R.string.error_archived_account
-        "El destino está archivado." -> R.string.error_archived_destination
-        "El origen y el destino deben ser distintos." -> R.string.error_same_account
-        "Introduce el importe recibido." -> R.string.error_received
-        "En la misma moneda, ambos importes deben ser iguales." -> R.string.error_same_currency_amount
-        "Selecciona una cuenta de destino." -> R.string.error_destination
-        "Selecciona una categoría activa." -> R.string.error_category
-        "Selecciona una subcategoría válida." -> R.string.error_subcategory
-        "Selecciona una subcategoría activa." -> R.string.error_active_subcategory
-        "Esta categoría tiene movimientos o recurrencias vinculados. Puedes archivarla." -> R.string.category_delete_used
-        "Esta categoría tiene subcategorías. Puedes archivarla." -> R.string.category_delete_children
-        "Esta categoría está vinculada a un presupuesto. Puedes archivarla." -> R.string.category_delete_budget
-        "Elige ingreso o gasto." -> R.string.error_category_type
-        "Este movimiento recurrente ya no existe." -> R.string.error_missing_rule
-        "La próxima fecha cambió. Revisa el calendario." -> R.string.error_next_date
-        "Esta ocurrencia ya se procesó." -> R.string.error_processed
-        "Las cuentas deben estar en la moneda del presupuesto." -> R.string.error_budget_currency
-        "Selecciona un respaldo JSON de Saldo Claro." -> R.string.error_backup_format
-        "La versión de este respaldo no es compatible." -> R.string.error_backup_version
-        else -> null
-    }
-    if (resource != null) return invoke(resource)
-    return if (locale.language == "es") message ?: fallback else fallback
+/** Rules are translated; other messages are written in Spanish and replaced by [fallback] elsewhere. */
+fun UiStrings.errorMessage(error: Throwable, fallback: String): String {
+    if (error is FinanceRuleException) return invoke(resourceFor(error.rule))
+    return if (locale.language == "es") error.message ?: fallback else fallback
+}
+
+private fun resourceFor(rule: FinanceRule): Int = when (rule) {
+    FinanceRule.MISSING_ACCOUNT -> R.string.error_missing_account
+    FinanceRule.NAME_LENGTH -> R.string.error_name
+    FinanceRule.CREDIT_LIMIT -> R.string.error_credit
+    FinanceRule.DETAILS_LENGTH -> R.string.error_details
+    FinanceRule.KEEP_CURRENCY -> R.string.error_currency
+    FinanceRule.OPENING_BALANCE_RANGE -> R.string.error_opening_balance
+    FinanceRule.CURRENT_BALANCE -> R.string.error_balance
+    FinanceRule.RECONCILIATION_DATE -> R.string.error_reconciliation_date
+    FinanceRule.RECONCILIATION_AMOUNT -> R.string.error_reconciliation_amount
+    FinanceRule.CONFIRM_ADJUSTMENT -> R.string.error_confirm_adjustment
+    FinanceRule.ARCHIVED_ACCOUNT -> R.string.error_archived_account
+    FinanceRule.REPEAT_NEW_MOVEMENT -> R.string.error_repeat_new
+    FinanceRule.POSITIVE_AMOUNT -> R.string.error_positive
+    FinanceRule.TIME -> R.string.error_time
+    FinanceRule.SELECT_ACCOUNT -> R.string.error_select_account
+    FinanceRule.TRANSFER_DESTINATION -> R.string.error_transfer
+    FinanceRule.ARCHIVED_DESTINATION -> R.string.error_archived_destination
+    FinanceRule.ACTIVE_CATEGORY -> R.string.error_category
+    FinanceRule.VALID_SUBCATEGORY -> R.string.error_subcategory
+    FinanceRule.ACTIVE_SUBCATEGORY -> R.string.error_active_subcategory
+    FinanceRule.MISSING_MOVEMENT -> R.string.error_missing_movement
+    FinanceRule.CATEGORY_EXISTS -> R.string.error_category_exists
+    FinanceRule.CATEGORY_TYPE -> R.string.error_category_type
+    FinanceRule.KEEP_CATEGORY_PARENT -> R.string.error_category_keep
+    FinanceRule.PARENT_CATEGORY -> R.string.error_category_parent
+    FinanceRule.CATEGORY_IN_USE -> R.string.category_delete_used
+    FinanceRule.CATEGORY_IN_TEMPLATE -> R.string.category_delete_template
+    FinanceRule.CATEGORY_HAS_CHILDREN -> R.string.category_delete_children
+    FinanceRule.CATEGORY_IN_BUDGET -> R.string.category_delete_budget
+    FinanceRule.BUDGET_NAME_AND_LIMIT -> R.string.error_budget_name_limit
+    FinanceRule.BUDGET_INTERVAL -> R.string.error_budget_interval
+    FinanceRule.BUDGET_ACCOUNT_CURRENCY -> R.string.error_budget_currency
+    FinanceRule.BUDGET_EXPENSE_CATEGORIES -> R.string.error_budget_categories
+    FinanceRule.TEMPLATE_NAME -> R.string.error_template_name
+    FinanceRule.MISSING_TEMPLATE -> R.string.error_missing_template
+    FinanceRule.TODAY_OR_FUTURE -> R.string.error_today_or_future
+    FinanceRule.FIRST_REPEAT_AFTER_MOVEMENT -> R.string.error_first_repeat
+    FinanceRule.MISSING_RULE -> R.string.error_missing_rule
+    FinanceRule.DATE_BEFORE_NEXT -> R.string.error_before_next
+    FinanceRule.NEXT_DATE_CHANGED -> R.string.error_next_date
+    FinanceRule.ALREADY_PROCESSED -> R.string.error_processed
+    FinanceRule.BACKUP_FORMAT -> R.string.error_backup_format
+    FinanceRule.BACKUP_VERSION -> R.string.error_backup_version
 }
 
 fun UiStrings.label(value: RepeatFrequency): String = invoke(when (value) {

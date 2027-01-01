@@ -19,8 +19,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.saldoclaro.core.AccountProjection
-import com.saldoclaro.core.CurrencyCode
+import com.saldoclaro.domain.rules.AccountProjection
+import com.saldoclaro.domain.model.CurrencyCode
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle

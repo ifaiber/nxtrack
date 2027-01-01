@@ -23,11 +23,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.saldoclaro.core.Account
-import com.saldoclaro.core.Category
-import com.saldoclaro.core.FinanceSnapshot
-import com.saldoclaro.core.MovementType
-import com.saldoclaro.core.defaultIcon
+import com.saldoclaro.domain.model.Account
+import com.saldoclaro.domain.model.Category
+import com.saldoclaro.domain.model.FinanceSnapshot
+import com.saldoclaro.domain.model.MovementType
+import com.saldoclaro.domain.model.defaultIcon
 import com.saldoclaro.ui.ClockGlyph
 import com.saldoclaro.ui.FinanceIcon
 import com.saldoclaro.ui.R as Strings

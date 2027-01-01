@@ -7,9 +7,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
-import com.saldoclaro.settings.AppPreferences
-import com.saldoclaro.settings.PreferencesStore
-import com.saldoclaro.settings.ThemeMode
+import com.saldoclaro.domain.model.AppPreferences
+import com.saldoclaro.domain.model.ThemeMode
 import com.saldoclaro.ui.LocalMoneyFormat
 import com.saldoclaro.ui.LocalUiStrings
 import com.saldoclaro.ui.UiStrings
@@ -17,7 +16,8 @@ import com.saldoclaro.ui.colors
 import java.util.Locale
 
 internal fun localizedContext(context: Context): Context {
-    val language = PreferencesStore.readLanguage(context)
+    val app = context.applicationContext as SaldoClaroApplication
+    val language = app.container.preferences.preferences.value.language
     return context.createConfigurationContext(Configuration(context.resources.configuration).apply {
         setLocale(Locale.forLanguageTag(language.tag))
     })

@@ -13,9 +13,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.saldoclaro.core.CurrencyCode
-import com.saldoclaro.core.MoneyFormat
-import com.saldoclaro.core.MoneySeparators
+import com.saldoclaro.domain.model.CurrencyCode
+import com.saldoclaro.domain.model.MoneyFormat
+import com.saldoclaro.domain.model.MoneySeparators
 import com.saldoclaro.ui.FormDialog
 
 @Composable

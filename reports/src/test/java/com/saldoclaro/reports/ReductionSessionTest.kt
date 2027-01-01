@@ -1,8 +1,8 @@
 package com.saldoclaro.reports
 
-import com.saldoclaro.core.CurrencyCode
-import com.saldoclaro.core.DateWindow
-import com.saldoclaro.core.ReductionSummary
+import com.saldoclaro.domain.model.CurrencyCode
+import com.saldoclaro.domain.model.DateWindow
+import com.saldoclaro.domain.rules.ReductionSummary
 import java.time.LocalDate
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking

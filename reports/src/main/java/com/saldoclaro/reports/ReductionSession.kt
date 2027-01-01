@@ -1,10 +1,10 @@
 package com.saldoclaro.reports
 
 import androidx.compose.runtime.mutableStateMapOf
-import com.saldoclaro.core.CurrencyCode
-import com.saldoclaro.core.DateWindow
-import com.saldoclaro.core.ReductionAdvice
-import com.saldoclaro.core.ReductionSummary
+import com.saldoclaro.domain.model.CurrencyCode
+import com.saldoclaro.domain.model.DateWindow
+import com.saldoclaro.domain.rules.ReductionAdvice
+import com.saldoclaro.domain.rules.ReductionSummary
 import com.saldoclaro.ui.R as Strings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope

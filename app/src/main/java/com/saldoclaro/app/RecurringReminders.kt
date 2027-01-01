@@ -15,11 +15,11 @@ import android.os.Build
 import android.net.Uri
 import android.provider.Settings
 import android.util.Log
-import com.saldoclaro.core.FinanceRepository
-import com.saldoclaro.core.SeriesOccurrence
-import com.saldoclaro.core.recurrenceTime
-import com.saldoclaro.core.liquidityProjection
-import com.saldoclaro.settings.PreferencesStore
+import com.saldoclaro.domain.model.SeriesOccurrence
+import com.saldoclaro.domain.model.recurrenceTime
+import com.saldoclaro.domain.repository.PreferencesRepository
+import com.saldoclaro.domain.rules.liquidityProjection
+import com.saldoclaro.domain.usecase.FinanceUseCases
 import com.saldoclaro.ui.R as Strings
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -67,26 +67,30 @@ internal object RecurringReminders {
         context.startActivity(intent.putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
     }
 
-    suspend fun refresh(context: Context, repository: FinanceRepository) {
-        repository.processRecurrences()
-        sync(context, repository)
-        syncLiquidity(context, repository)
+    suspend fun refresh(context: Context, finance: FinanceUseCases, preferences: PreferencesRepository) {
+        finance.recurrences.processDue()
+        sync(context, finance, preferences)
+        syncLiquidity(context, finance, preferences)
     }
 
-    suspend fun syncLiquidity(context: Context, repository: FinanceRepository) = mutex.withLock {
-        if (!PreferencesStore.readNotifications(context).liquidityAlerts || !LiquidityNotifications.enabled(context)) {
+    suspend fun syncLiquidity(
+        context: Context, finance: FinanceUseCases, preferences: PreferencesRepository,
+    ) = mutex.withLock {
+        if (!preferences.preferences.value.notifications.liquidityAlerts || !LiquidityNotifications.enabled(context)) {
             LiquidityNotifications.clear(context)
             return@withLock
         }
-        val data = repository.backup()
+        val data = finance.loadSnapshot()
         val date = LocalDate.now()
-        val projection = data.liquidityProjection(data.recurrence, PreferencesStore.readMonthCycle(context),
+        val projection = data.liquidityProjection(data.recurrence, preferences.preferences.value.monthCycle,
             date, includeHistory = false)
-        LiquidityNotifications.sync(context, data.accounts, projection)
+        LiquidityNotifications.sync(context, data.accounts, projection, preferences.preferences.value)
     }
 
-    suspend fun sync(context: Context, repository: FinanceRepository) = mutex.withLock {
-        val state = repository.recurrence.first()
+    suspend fun sync(
+        context: Context, finance: FinanceUseCases, preferences: PreferencesRepository,
+    ) = mutex.withLock {
+        val state = finance.recurrence.first()
         val now = ZonedDateTime.now()
         val day = now.toLocalDate().toEpochDay()
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -94,7 +98,7 @@ internal object RecurringReminders {
         val intent = PendingIntent.getBroadcast(context, 0, Intent(context, RecurrenceAlarmReceiver::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
-        val settings = PreferencesStore.readNotifications(context)
+        val settings = preferences.preferences.value.notifications
         val notifications = settings.recurringReminders && enabled(context)
         val upcoming = state.rules.asSequence().filter { !it.deleted && !it.finished }
             .mapNotNull { rule ->
@@ -135,7 +139,7 @@ internal object RecurringReminders {
         val fixedKeys = fixed.map { "${it.ruleId}:${it.template.day}:${it.reminderDay}" }
         val keys = (fixedKeys + variable.keys).toSet()
         if (keys.any { it !in seen }) {
-            val language = PreferencesStore.readLanguage(context)
+            val language = preferences.preferences.value.language
             val localized = context.createConfigurationContext(Configuration(context.resources.configuration).apply {
                 setLocale(Locale.forLanguageTag(language.tag))
             })
@@ -175,7 +179,7 @@ class RecurrenceAlarmReceiver : BroadcastReceiver() {
         val completion = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                RecurringReminders.refresh(app, app.finance)
+                RecurringReminders.refresh(app, app.container.finance, app.container.preferences)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {

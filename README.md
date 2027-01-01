@@ -9,7 +9,13 @@ Abre esta carpeta en Android Studio con JDK 17 o superior y Android SDK 35.
 Con el SDK configurado, ejecuta el siguiente comando.
 
 ```sh
-./gradlew :app:assemblePreviewDebug :app:testPreviewDebugUnitTest :core:testDebugUnitTest :reports:testDebugUnitTest
+./gradlew :app:assemblePreviewDebug
+```
+
+Las pruebas unitarias se ejecutan con:
+
+```sh
+./gradlew :domain:test :data:testDebugUnitTest :reports:testDebugUnitTest
 ```
 
 El APK de pruebas usa el paquete `com.saldoclaro.app.reductionpreview`.
@@ -17,12 +23,31 @@ Para generar la versión NXTrack de producción, ejecuta
 `./gradlew :app:assembleProductionRelease` y firma el APK resultante con la
 clave de producción. NXTrack usa el paquete `com.nxtrack.app`.
 
+## Arquitectura
+
+El proyecto sigue una arquitectura limpia. Las dependencias apuntan hacia el
+dominio, que es Kotlin puro y no conoce Android, Room ni Gson.
+
+```text
+:domain <- :data
+:domain <- :ui <- pantallas (:home, :accounts, ...)
+:app compone todos los módulos
+```
+
+- Los modelos, las reglas, los puertos y los casos de uso viven en `domain`.
+- `data` implementa los puertos. Solo `app` depende de `data`.
+- Las pantallas dependen de `domain` y `ui`, y no dependen entre sí.
+- `AppContainer`, en `app`, construye las implementaciones y las entrega.
+- Una regla de negocio incumplida lanza `FinanceRuleException`; `ui` la traduce
+  a partir de `FinanceRule`.
+
 ## Módulos
 
 | Módulo | Responsabilidad |
 |---|---|
-| `app` | Arranque, navegación, integraciones de Android y proveedor de IA. |
-| `core` | Modelos, reglas financieras, contratos de IA, repositorio y persistencia local. |
+| `app` | Arranque, composición de dependencias, navegación e integraciones de Android. |
+| `domain` | Modelos, reglas financieras, contratos de IA, puertos y casos de uso. |
+| `data` | Room, respaldo JSON, preferencias, clientes de IA y claves cifradas. |
 | `ui` | Componentes de formulario y presentación compartidos. |
 | `home` | Saldos activos, resumen del mes y gráfica por categoría. |
 | `accounts` | Editor de cuentas regulares o de crédito, teclado de saldos, cupo y notas. |
@@ -33,9 +58,9 @@ clave de producción. NXTrack usa el paquete `com.nxtrack.app`.
 | `recurring` | Programaciones recurrentes y revisión de ocurrencias pendientes. |
 | `settings` | Moneda principal, tema, versión y preferencias locales. |
 | `backup` | Selector de archivos Android, confirmación y estado del respaldo. |
+| `assistant` | Conversación, configuración del asistente y lectura de imágenes. |
 
-Las pantallas usan `core` para las reglas financieras y `ui` para los
-componentes compartidos. `app` conecta las pantallas mediante la navegación.
+Room exporta el esquema de la base de datos en `data/schemas`.
 
 Los movimientos guardan importes en unidades menores. Cada transferencia
 registra el importe de origen y el de destino en una operación. El resumen
@@ -74,13 +99,14 @@ datos financieros en una sola transacción. Las preferencias de apariencia y
 moneda se guardan por separado.
 
 El archivo de demostración incluye datos ficticios de septiembre a noviembre
-de 2026. Está disponible como recurso de prueba del módulo `core`.
+de 2026. Está disponible como recurso de prueba del módulo `data`.
 
 ## Integración con IA
 
-`core` define el contrato del proveedor, las consultas de finanzas y la
-validación de borradores. `app` integra Groq y Gemini, la conexión y la
-selección de imágenes. Cada proveedor tiene su propia clave cifrada en el
-dispositivo y se selecciona en **Configuración → Asistente IA**.
+`domain` define los contratos del proveedor, las consultas de finanzas y la
+validación de borradores. `data` integra Groq y Gemini, la conexión y el
+almacenamiento de claves. `assistant` contiene las pantallas y la selección de
+imágenes. Cada proveedor tiene su propia clave cifrada en el dispositivo y se
+selecciona en **Configuración → Asistente IA**.
 `reports` gestiona el estado temporal del análisis de reducción por
 período, moneda e idioma.

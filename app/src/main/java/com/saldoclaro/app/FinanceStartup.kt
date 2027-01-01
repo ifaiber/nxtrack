@@ -8,9 +8,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.saldoclaro.core.FinanceRepository
-import com.saldoclaro.core.FinanceSnapshot
-import com.saldoclaro.ui.LogoBackground
+import com.saldoclaro.domain.model.FinanceSnapshot
+import com.saldoclaro.domain.model.LogoBackground
+import com.saldoclaro.domain.usecase.FinanceUseCases
 import com.saldoclaro.ui.SaldoLogo
 import com.saldoclaro.ui.uiStrings
 import com.saldoclaro.ui.R as Strings
@@ -24,15 +24,15 @@ private sealed interface StartupState {
 
 @Composable
 internal fun FinanceStartup(
-    repository: FinanceRepository, background: LogoBackground,
+    finance: FinanceUseCases, background: LogoBackground,
     content: @Composable (FinanceSnapshot) -> Unit
 ) {
     var attempt by remember { mutableIntStateOf(0) }
-    val state by produceState<StartupState>(StartupState.Loading, repository, attempt) {
+    val state by produceState<StartupState>(StartupState.Loading, finance, attempt) {
         value = StartupState.Loading
         try {
-            repository.processRecurrences()
-            repository.snapshot.collect { value = StartupState.Ready(it) }
+            finance.recurrences.processDue()
+            finance.snapshot.collect { value = StartupState.Ready(it) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {

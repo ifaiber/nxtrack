@@ -13,8 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.saldoclaro.core.BudgetPace
-import com.saldoclaro.core.PaceStatus
+import com.saldoclaro.domain.rules.BudgetPace
+import com.saldoclaro.domain.rules.PaceStatus
 
 @Composable
 fun BudgetPaceBar(spent: Long, limit: Long, pace: BudgetPace?) {

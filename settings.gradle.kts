@@ -27,4 +27,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "SaldoClaro"
-include(":app", ":core", ":home", ":accounts", ":movements", ":budgets", ":ui", ":categories", ":reports", ":settings", ":backup", ":recurring")
+include(":app", ":domain", ":data", ":home", ":accounts", ":movements", ":budgets", ":ui", ":categories", ":reports", ":settings", ":backup", ":recurring", ":assistant")

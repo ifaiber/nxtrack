@@ -15,12 +15,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.saldoclaro.core.CurrencyCode
-import com.saldoclaro.core.amountInput
+import com.saldoclaro.domain.model.CurrencyCode
+import com.saldoclaro.domain.model.amountInput
 import com.saldoclaro.ui.money
 import com.saldoclaro.ui.LocalMoneyFormat
 import com.saldoclaro.ui.FormHeader
-import com.saldoclaro.core.parseMinor
+import com.saldoclaro.domain.model.parseMinor
 import java.math.BigDecimal
 import java.math.RoundingMode
 import kotlin.math.absoluteValue

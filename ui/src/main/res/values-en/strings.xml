@@ -272,7 +272,6 @@
     <string name="error_category_type">Choose income or expense.</string>
     <string name="error_credit">Check the credit limit.</string>
     <string name="error_currency">An existing account keeps its currency.</string>
-    <string name="error_destination">Select a destination account.</string>
     <string name="error_details">Enter up to 500 characters in details.</string>
     <string name="error_missing_account">The account is no longer available.</string>
     <string name="error_missing_rule">This recurring transaction no longer exists.</string>
@@ -281,10 +280,7 @@
     <string name="error_opening_balance">The adjustment exceeds the allowed opening balance.</string>
     <string name="error_positive">Enter an amount greater than zero.</string>
     <string name="error_processed">This occurrence has already been processed.</string>
-    <string name="error_received">Enter the amount received.</string>
     <string name="error_repeat_new">Create a new transaction to set up a repeat.</string>
-    <string name="error_same_account">The source and destination must differ.</string>
-    <string name="error_same_currency_amount">Both amounts must match when using the same currency.</string>
     <string name="error_select_account">Select an account.</string>
     <string name="error_subcategory">Select a valid subcategory.</string>
     <string name="error_time">Check the time.</string>
@@ -407,4 +403,21 @@
     <string name="budget_not_available">This budget is no longer available.</string>
     <string name="movement_previous_day">Previous day</string>
     <string name="movement_next_day">Next day</string>
+    <string name="error_reconciliation_date">Check the reconciliation date.</string>
+    <string name="error_reconciliation_amount">Check the reconciliation amount.</string>
+    <string name="error_confirm_adjustment">Confirm the balance adjustment.</string>
+    <string name="error_transfer">Check the transfer destination and amount.</string>
+    <string name="error_missing_movement">This transaction no longer exists.</string>
+    <string name="error_category_exists">A category with this name already exists.</string>
+    <string name="error_category_keep">The type and parent category cannot change.</string>
+    <string name="error_category_parent">Select a valid parent category.</string>
+    <string name="category_delete_template">This category is linked to a template. You can archive it.</string>
+    <string name="error_budget_name_limit">Enter a name and a limit greater than zero.</string>
+    <string name="error_budget_interval">Check the interval and start date.</string>
+    <string name="error_budget_categories">Select expense categories.</string>
+    <string name="error_template_name">Enter a name for the template.</string>
+    <string name="error_missing_template">The template is no longer available.</string>
+    <string name="error_today_or_future">Select today or a future date.</string>
+    <string name="error_first_repeat">The first repeat must be after the transaction.</string>
+    <string name="error_before_next">The date cannot be earlier than the next occurrence.</string>
 </resources>

@@ -19,7 +19,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.saldoclaro.core.*
+import com.saldoclaro.domain.model.*
+import com.saldoclaro.domain.rules.*
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 

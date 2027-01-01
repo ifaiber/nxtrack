@@ -9,7 +9,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.saldoclaro.core.*
+import com.saldoclaro.domain.model.*
+import com.saldoclaro.domain.rules.*
 import com.saldoclaro.ui.*
 import java.time.LocalDate
 import java.time.YearMonth

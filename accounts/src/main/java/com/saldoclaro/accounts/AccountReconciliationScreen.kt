@@ -11,7 +11,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.saldoclaro.core.*
+import com.saldoclaro.domain.model.*
+import com.saldoclaro.domain.rules.*
 import com.saldoclaro.ui.*
 import com.saldoclaro.ui.R as Strings
 import kotlinx.coroutines.CancellationException

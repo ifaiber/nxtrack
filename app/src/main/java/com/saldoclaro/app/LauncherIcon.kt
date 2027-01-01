@@ -3,7 +3,7 @@ package com.saldoclaro.app
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
-import com.saldoclaro.ui.LogoBackground
+import com.saldoclaro.domain.model.LogoBackground
 
 internal fun Context.updateLauncherIcon(background: LogoBackground) {
     val aliases = mapOf(

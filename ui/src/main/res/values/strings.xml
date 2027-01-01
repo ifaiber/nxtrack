@@ -272,7 +272,6 @@
     <string name="error_category_type">Elige ingreso o gasto.</string>
     <string name="error_credit">Revisa el límite de crédito.</string>
     <string name="error_currency">La moneda de una cuenta existente se conserva.</string>
-    <string name="error_destination">Selecciona una cuenta de destino.</string>
     <string name="error_details">Escribe hasta 500 caracteres en detalles.</string>
     <string name="error_missing_account">La cuenta ya no está disponible.</string>
     <string name="error_missing_rule">Este movimiento recurrente ya no existe.</string>
@@ -281,10 +280,7 @@
     <string name="error_opening_balance">El ajuste excede el rango permitido para el saldo inicial.</string>
     <string name="error_positive">Introduce un importe mayor que cero.</string>
     <string name="error_processed">Esta ocurrencia ya se procesó.</string>
-    <string name="error_received">Introduce el importe recibido.</string>
     <string name="error_repeat_new">Crea un movimiento nuevo para programar la repetición.</string>
-    <string name="error_same_account">El origen y el destino deben ser distintos.</string>
-    <string name="error_same_currency_amount">En la misma moneda, ambos importes deben ser iguales.</string>
     <string name="error_select_account">Selecciona una cuenta.</string>
     <string name="error_subcategory">Selecciona una subcategoría válida.</string>
     <string name="error_time">Revisa la hora.</string>
@@ -407,4 +403,21 @@
     <string name="budget_not_available">Este presupuesto ya no está disponible.</string>
     <string name="movement_previous_day">Día anterior</string>
     <string name="movement_next_day">Día siguiente</string>
+    <string name="error_reconciliation_date">Revisa la fecha de conciliación.</string>
+    <string name="error_reconciliation_amount">Revisa el importe de conciliación.</string>
+    <string name="error_confirm_adjustment">Confirma el ajuste de saldo.</string>
+    <string name="error_transfer">Revisa el destino y el importe de la transferencia.</string>
+    <string name="error_missing_movement">Este movimiento ya no existe.</string>
+    <string name="error_category_exists">Ya existe una categoría con este nombre.</string>
+    <string name="error_category_keep">El tipo y la categoría superior se conservan.</string>
+    <string name="error_category_parent">Selecciona una categoría superior válida.</string>
+    <string name="category_delete_template">Esta categoría está vinculada a una plantilla. Puedes archivarla.</string>
+    <string name="error_budget_name_limit">Escribe un nombre y un límite mayor que cero.</string>
+    <string name="error_budget_interval">Revisa el intervalo y la fecha de inicio.</string>
+    <string name="error_budget_categories">Selecciona categorías de gasto.</string>
+    <string name="error_template_name">Escribe un nombre para la plantilla.</string>
+    <string name="error_missing_template">La plantilla ya no está disponible.</string>
+    <string name="error_today_or_future">Selecciona hoy o una fecha futura.</string>
+    <string name="error_first_repeat">La primera repetición debe ser posterior al movimiento.</string>
+    <string name="error_before_next">La fecha no puede ser anterior a la próxima ocurrencia.</string>
 </resources>

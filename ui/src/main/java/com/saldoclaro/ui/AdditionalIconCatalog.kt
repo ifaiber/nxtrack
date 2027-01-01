@@ -1,7 +1,7 @@
 package com.saldoclaro.ui
 
 import androidx.annotation.StringRes
-import com.saldoclaro.core.EmojiIcon
+import com.saldoclaro.domain.model.EmojiIcon
 
 internal data class CatalogEmoji(val icon: EmojiIcon, @StringRes val label: Int, val group: IconGroup)
 

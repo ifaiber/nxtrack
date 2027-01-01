@@ -16,7 +16,8 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
-import com.saldoclaro.core.*
+import com.saldoclaro.domain.model.*
+import com.saldoclaro.domain.rules.*
 import com.saldoclaro.ui.*
 import com.saldoclaro.ui.R as Strings
 import java.time.LocalDate
@@ -68,7 +69,7 @@ fun QuickExpenseForm(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (invalid: IllegalArgumentException) {
-                error = text.errorMessage(invalid.message, text(Strings.string.copy_revisa_los_datos_e_intentalo_de_nuevo))
+                error = text.errorMessage(invalid, text(Strings.string.copy_revisa_los_datos_e_intentalo_de_nuevo))
             } catch (_: Exception) {
                 error = text(Strings.string.copy_no_se_pudo_guardar_el_cambio_intentalo_de_nuevo)
             } finally {

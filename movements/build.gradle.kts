@@ -19,7 +19,7 @@ kotlin {
     }
 }
 dependencies {
-    implementation(project(":core"))
+    implementation(project(":domain"))
     implementation(project(":ui"))
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))

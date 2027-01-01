@@ -1,8 +1,8 @@
 package com.saldoclaro.reports
 
 import androidx.compose.runtime.Composable
-import com.saldoclaro.core.ReportLayout
-import com.saldoclaro.core.ReportSection
+import com.saldoclaro.domain.model.ReportLayout
+import com.saldoclaro.domain.model.ReportSection
 import com.saldoclaro.ui.R as Strings
 import com.saldoclaro.ui.SectionEditor
 import com.saldoclaro.ui.uiStrings

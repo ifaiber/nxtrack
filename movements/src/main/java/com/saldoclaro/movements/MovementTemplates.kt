@@ -13,11 +13,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.saldoclaro.core.FinanceSnapshot
-import com.saldoclaro.core.MovementTemplate
-import com.saldoclaro.core.canUseTemplate
-import com.saldoclaro.core.defaultIcon
-import com.saldoclaro.core.searchTemplates
+import com.saldoclaro.domain.model.FinanceSnapshot
+import com.saldoclaro.domain.model.MovementTemplate
+import com.saldoclaro.domain.rules.canUseTemplate
+import com.saldoclaro.domain.model.defaultIcon
+import com.saldoclaro.domain.rules.searchTemplates
 import com.saldoclaro.ui.ActionMenu
 import com.saldoclaro.ui.ActionMenuItem
 import com.saldoclaro.ui.AddAction

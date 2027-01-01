@@ -8,15 +8,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.saldoclaro.core.SmartFeature
+import com.saldoclaro.domain.model.NotificationPreferences
+import com.saldoclaro.domain.model.SmartFeature
 import com.saldoclaro.ui.Panel
 import com.saldoclaro.ui.R as Strings
 import com.saldoclaro.ui.uiStrings
-
-data class NotificationPreferences(
-    val recurringReminders: Boolean = true,
-    val liquidityAlerts: Boolean = true,
-)
 
 private val featureLabels = mapOf(
     SmartFeature.BALANCE_PROJECTION to Strings.string.liquidity_projected,

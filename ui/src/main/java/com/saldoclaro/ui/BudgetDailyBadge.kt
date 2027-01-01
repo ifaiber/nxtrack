@@ -9,8 +9,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.saldoclaro.core.CurrencyCode
-import com.saldoclaro.core.DailyBudgetAvailability
+import com.saldoclaro.domain.model.CurrencyCode
+import com.saldoclaro.domain.rules.DailyBudgetAvailability
 import com.saldoclaro.ui.R as Strings
 
 @Composable

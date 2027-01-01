@@ -46,13 +46,13 @@ kotlin {
     }
 }
 dependencies {
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20240303")
-    implementation(project(":core"))
+    implementation(project(":domain"))
+    implementation(project(":data"))
     implementation(project(":ui"))
     implementation(project(":home"))
     implementation(project(":recurring"))
     implementation(project(":backup"))
+    implementation(project(":assistant"))
     implementation(project(":settings"))
     implementation(project(":reports"))
     implementation(project(":categories"))

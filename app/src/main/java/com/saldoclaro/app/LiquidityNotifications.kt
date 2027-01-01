@@ -8,9 +8,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.provider.Settings
-import com.saldoclaro.core.Account
-import com.saldoclaro.core.LiquidityProjection
-import com.saldoclaro.settings.PreferencesStore
+import com.saldoclaro.domain.model.Account
+import com.saldoclaro.domain.model.AppPreferences
+import com.saldoclaro.domain.rules.LiquidityProjection
 import com.saldoclaro.ui.R as Strings
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -47,12 +47,14 @@ internal object LiquidityNotifications {
     }
 
     @Synchronized
-    fun sync(context: Context, accounts: List<Account>, projection: LiquidityProjection) {
+    fun sync(
+        context: Context, accounts: List<Account>, projection: LiquidityProjection, preferences: AppPreferences,
+    ) {
         val manager = context.getSystemService(NotificationManager::class.java)
         val prefs = context.getSharedPreferences("liquidity_notifications", Context.MODE_PRIVATE)
         val seen = prefs.getStringSet("notified", emptySet()).orEmpty()
         val enabled = enabled(context)
-        val language = Locale.forLanguageTag(PreferencesStore.readLanguage(context).tag)
+        val language = Locale.forLanguageTag(preferences.language.tag)
         val localized = context.createConfigurationContext(Configuration(context.resources.configuration).apply {
             setLocale(language)
         })
@@ -73,7 +75,7 @@ internal object LiquidityNotifications {
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             val content = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE)
             val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(language)
-            val format = PreferencesStore.readMoneyFormat(context)
+            val format = preferences.moneyFormat
             val visible = manager.activeNotifications.asSequence()
                 .filter { it.id == NOTIFICATION }.map { it.tag }.toSet()
             for ((account, alert) in alerts) {

@@ -19,7 +19,7 @@ kotlin {
     }
 }
 dependencies {
-    implementation(project(":core"))
+    implementation(project(":domain"))
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")

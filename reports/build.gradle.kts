@@ -19,7 +19,7 @@ kotlin {
     }
 }
 dependencies {
-    implementation(project(":core"))
+    implementation(project(":domain"))
     testImplementation("junit:junit:4.13.2")
     implementation(project(":ui"))
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))

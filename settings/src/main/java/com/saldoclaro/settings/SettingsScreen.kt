@@ -17,10 +17,15 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.saldoclaro.core.CurrencyCode
-import com.saldoclaro.core.MonthCycle
-import com.saldoclaro.core.MovementView
-import com.saldoclaro.core.smallExpenseThresholds
+import com.saldoclaro.domain.model.AppLanguage
+import com.saldoclaro.domain.model.AppPalette
+import com.saldoclaro.domain.model.AppPreferences
+import com.saldoclaro.domain.model.CurrencyCode
+import com.saldoclaro.domain.model.LogoBackground
+import com.saldoclaro.domain.model.MonthCycle
+import com.saldoclaro.domain.model.MovementView
+import com.saldoclaro.domain.model.ThemeMode
+import com.saldoclaro.domain.rules.smallExpenseThresholds
 import com.saldoclaro.ui.*
 import com.saldoclaro.ui.R as Strings
 import java.time.LocalDate

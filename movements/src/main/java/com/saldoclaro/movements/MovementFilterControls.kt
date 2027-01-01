@@ -23,11 +23,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.saldoclaro.core.DateWindow
-import com.saldoclaro.core.FinanceSnapshot
-import com.saldoclaro.core.MonthCycle
-import com.saldoclaro.core.MovementPeriod
-import com.saldoclaro.core.movementSearchKey
+import com.saldoclaro.domain.model.DateWindow
+import com.saldoclaro.domain.model.FinanceSnapshot
+import com.saldoclaro.domain.model.MonthCycle
+import com.saldoclaro.domain.rules.MovementPeriod
+import com.saldoclaro.domain.rules.movementSearchKey
 import com.saldoclaro.ui.DateSelectDialog
 import com.saldoclaro.ui.FinanceIcon
 import com.saldoclaro.ui.R as Strings

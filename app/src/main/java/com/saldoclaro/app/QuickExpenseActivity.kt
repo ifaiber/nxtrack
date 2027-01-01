@@ -14,7 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.saldoclaro.core.FinanceSnapshot
+import com.saldoclaro.domain.model.FinanceSnapshot
 import com.saldoclaro.movements.QuickExpenseForm
 import com.saldoclaro.ui.FormHeader
 import com.saldoclaro.ui.uiStrings
@@ -30,13 +30,13 @@ internal class QuickExpenseActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val app = application as SaldoClaroApplication
         setContent {
-            val preferences by app.options.preferences.collectAsStateWithLifecycle()
+            val preferences by app.container.preferences.preferences.collectAsStateWithLifecycle()
             AppAppearance(this, preferences) {
                 val text = uiStrings()
                 var failed by remember { mutableStateOf(false) }
-                val data by produceState<FinanceSnapshot?>(null, app.finance) {
+                val data by produceState<FinanceSnapshot?>(null, app.container.finance) {
                     try {
-                        app.finance.snapshot.collect { value = it }
+                        app.container.finance.snapshot.collect { value = it }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (_: Exception) {
@@ -55,7 +55,7 @@ internal class QuickExpenseActivity : ComponentActivity() {
                             }
                         } else {
                             QuickExpenseForm(snapshot, preferences.currency, ::finish) { expense ->
-                                app.finance.saveMovement(expense)
+                                app.container.finance.movements.save(expense)
                                 Toast.makeText(this@QuickExpenseActivity, text(Strings.string.quick_expense_saved), Toast.LENGTH_SHORT).show()
                             }
                         }

@@ -2,13 +2,13 @@ package com.saldoclaro.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import com.saldoclaro.core.Budget
-import com.saldoclaro.core.BudgetProgress
-import com.saldoclaro.core.BudgetWindow
-import com.saldoclaro.core.FinanceSnapshot
-import com.saldoclaro.core.RecurringState
-import com.saldoclaro.core.SmartFeature
-import com.saldoclaro.core.budgetProgress
+import com.saldoclaro.domain.model.Budget
+import com.saldoclaro.domain.rules.BudgetProgress
+import com.saldoclaro.domain.rules.BudgetWindow
+import com.saldoclaro.domain.model.FinanceSnapshot
+import com.saldoclaro.domain.model.RecurringState
+import com.saldoclaro.domain.model.SmartFeature
+import com.saldoclaro.domain.rules.budgetProgress
 import java.time.LocalDate
 
 @Composable

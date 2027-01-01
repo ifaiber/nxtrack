@@ -1,0 +1,31 @@
+package com.saldoclaro.app
+
+import android.content.Context
+import com.saldoclaro.data.assistant.AndroidAssistantConnection
+import com.saldoclaro.data.assistant.KeystoreAssistantCredentials
+import com.saldoclaro.data.assistant.RemoteAssistantProvider
+import com.saldoclaro.data.backup.JsonBackupCodec
+import com.saldoclaro.data.local.openFinanceStore
+import com.saldoclaro.data.preferences.SharedPreferencesAssistantServiceStore
+import com.saldoclaro.data.preferences.SharedPreferencesRepository
+import com.saldoclaro.domain.assistant.AssistantConnection
+import com.saldoclaro.domain.assistant.AssistantCredentials
+import com.saldoclaro.domain.assistant.AssistantService
+import com.saldoclaro.domain.assistant.AssistantServiceStore
+import com.saldoclaro.domain.repository.PreferencesRepository
+import com.saldoclaro.domain.usecase.FinanceUseCases
+
+/** Composition root: the only place that knows which implementation backs each domain port. */
+internal class AppContainer(private val context: Context) {
+    val preferences: PreferencesRepository by lazy { SharedPreferencesRepository(context) }
+    val finance by lazy { FinanceUseCases(openFinanceStore(context), JsonBackupCodec()) }
+    val assistantConnection: AssistantConnection by lazy { AndroidAssistantConnection(context) }
+    val assistantServices: AssistantServiceStore by lazy { SharedPreferencesAssistantServiceStore(context) }
+    private val credentialsByService = mutableMapOf<AssistantService, AssistantCredentials>()
+
+    fun credentials(service: AssistantService): AssistantCredentials =
+        credentialsByService.getOrPut(service) { KeystoreAssistantCredentials(context, service) }
+
+    fun assistantProvider(service: AssistantService) =
+        RemoteAssistantProvider(service, assistantConnection, credentials(service)::read)
+}

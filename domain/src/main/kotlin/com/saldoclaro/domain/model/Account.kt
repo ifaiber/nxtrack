@@ -1,0 +1,36 @@
+package com.saldoclaro.domain.model
+
+enum class AccountType(val label: String) { BANK("Banco"), CASH("Efectivo"), CREDIT("Tarjeta"), SAVINGS("Ahorros") }
+
+data class Account(
+    val id: Long = 0,
+    val name: String,
+    val type: AccountType,
+    val currency: CurrencyCode,
+    val openingMinor: Long,
+    val archived: Boolean = false,
+    val creditLimitMinor: Long = 0,
+    val details: String = "",
+    val icon: IconGlyph? = null,
+    val iconColor: IconBackground? = null,
+)
+
+data class AccountReconciliation(
+    val id: Long = 0,
+    val accountId: Long,
+    val day: Long,
+    val recordedMinor: Long,
+    val statementMinor: Long,
+) {
+    val adjustmentMinor: Long get() = statementMinor - recordedMinor
+}
+
+enum class ReconciliationResult { SAVED, BALANCE_CHANGED }
+
+val AccountType.defaultIcon: CategoryIcon
+    get() = when (this) {
+        AccountType.BANK -> CategoryIcon.BANK
+        AccountType.CASH -> CategoryIcon.CASH
+        AccountType.CREDIT -> CategoryIcon.CARD
+        AccountType.SAVINGS -> CategoryIcon.SAVINGS
+    }

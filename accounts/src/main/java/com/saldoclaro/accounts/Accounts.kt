@@ -16,7 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.saldoclaro.core.*
+import com.saldoclaro.domain.model.*
+import com.saldoclaro.domain.rules.*
 import com.saldoclaro.ui.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -171,7 +172,7 @@ fun AccountEditor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (invalid: IllegalArgumentException) {
-                error = text.errorMessage(invalid.message, text(Strings.string.copy_revisa_los_datos_de_la_cuenta))
+                error = text.errorMessage(invalid, text(Strings.string.copy_revisa_los_datos_de_la_cuenta))
             } catch (_: Exception) {
                 error = text(Strings.string.copy_no_se_pudo_guardar_la_cuenta_intenta_de_nuevo)
             } finally {

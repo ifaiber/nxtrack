@@ -13,10 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.*
-import com.saldoclaro.core.CurrencyCode
-import com.saldoclaro.core.MoneyFormat
-import com.saldoclaro.core.MoneySeparators
-import com.saldoclaro.core.normalizeInput
+import com.saldoclaro.domain.model.CurrencyCode
+import com.saldoclaro.domain.model.MoneyFormat
+import com.saldoclaro.domain.model.MoneySeparators
+import com.saldoclaro.domain.model.normalizeInput
 import java.util.Locale
 
 val LocalMoneyFormat = compositionLocalOf { MoneyFormat() }
