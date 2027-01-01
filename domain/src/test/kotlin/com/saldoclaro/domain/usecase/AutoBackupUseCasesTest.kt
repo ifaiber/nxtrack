@@ -42,7 +42,9 @@ class AutoBackupUseCasesTest {
 
     private class Codec : BackupCodec {
         var broken = false
-        override fun encode(data: FinanceSnapshot) = data.accounts.joinToString { it.name }
+        var oversized = false
+        override fun encode(data: FinanceSnapshot) =
+            if (oversized) "x".repeat(MAX_BACKUP_BYTES + 1) else data.accounts.joinToString { it.name }
         override fun decode(content: String): FinanceSnapshot {
             require(!broken)
             return FinanceSnapshot()
@@ -143,6 +145,12 @@ class AutoBackupUseCasesTest {
         assertEquals(saved, folder.files)
 
         codec.broken = false
+        // Too large to be imported again.
+        codec.oversized = true
+        assertEquals(AutoBackupResult.FAILED, autoBackups.run(start.plusDays(21)))
+        assertEquals(saved, folder.files)
+
+        codec.oversized = false
         assertEquals(AutoBackupResult.SAVED, autoBackups.run(start.plusDays(22)))
         assertEquals(null, store.state.value.error)
     }

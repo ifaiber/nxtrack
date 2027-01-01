@@ -135,7 +135,9 @@ class RecurrenceUseCases internal constructor(
         val rule = rules.findRule(id) ?: return@inTransaction
         if (!rule.deleted) {
             // Keep the series identity for movements already recorded and for their backups.
-            rules.updateRule(rule.copy(remaining = 0, deleted = true, resumeDay = null))
+            // Its installments would otherwise keep the card from changing type with nothing left to remove.
+            rules.updateRule(rule.copy(template = rule.template.copy(installments = null),
+                remaining = 0, deleted = true, resumeDay = null))
             rules.deleteAllPending(id)
         }
     }

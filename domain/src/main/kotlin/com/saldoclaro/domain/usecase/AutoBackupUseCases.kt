@@ -10,10 +10,15 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 const val AUTO_BACKUPS_KEPT = 7
+/** Largest backup that can be imported. */
+const val MAX_BACKUP_BYTES = 32 * 1024 * 1024
 
 enum class AutoBackupResult { SAVED, UNCHANGED, NO_DATA, DISABLED, FAILED }
 
@@ -37,30 +42,41 @@ class AutoBackupUseCases(
      * only after the new one is safely written.
      */
     suspend fun run(now: LocalDateTime, force: Boolean = false): AutoBackupResult = mutex.withLock {
+        // Encoding and checking a long history is slow; the callers are on the main thread.
+        withContext(Dispatchers.Default) { save(now, force) }
+    }
+
+    private suspend fun save(now: LocalDateTime, force: Boolean): AutoBackupResult {
         val current = store.state.value
-        val folder = current.folder ?: return@withLock AutoBackupResult.DISABLED
-        try {
+        val folder = current.folder ?: return AutoBackupResult.DISABLED
+        return try {
             val data = backups.snapshot()
             // A freshly installed app must not rotate good copies away.
-            if (data.accounts.isEmpty()) return@withLock AutoBackupResult.NO_DATA
+            if (data.accounts.isEmpty()) return AutoBackupResult.NO_DATA
             val target = folders(folder)
             val own = ownNames()
             // Listing also reveals a lost folder when there is nothing new to save.
             val hasCopy = target.list().any(own::matches)
             if (!force && hasCopy && current.error == null && current.lastBackupAt?.toLocalDate() == now.toLocalDate()) {
-                return@withLock AutoBackupResult.UNCHANGED
+                return AutoBackupResult.UNCHANGED
             }
             val content = backups.encode(data)
             val fingerprint = sha256(content)
             if (!force && hasCopy && fingerprint == current.fingerprint) {
                 store.update(current.copy(error = null))
-                return@withLock AutoBackupResult.UNCHANGED
+                return AutoBackupResult.UNCHANGED
             }
             // A copy that could not be imported must never replace one that can.
+            if (content.toByteArray(Charsets.UTF_8).size > MAX_BACKUP_BYTES) {
+                throw AutoBackupException(AutoBackupError.WRITE_FAILED)
+            }
             backups.decode(content)
             val name = "${prefix()}-auto-${now.format(STAMP)}.json"
-            target.write(name, content)
-            store.update(current.copy(lastBackupAt = now, fingerprint = fingerprint, error = null))
+            // A stopped job must not leave a finished copy unrecorded.
+            withContext(NonCancellable) {
+                target.write(name, content)
+                store.update(current.copy(lastBackupAt = now, fingerprint = fingerprint, error = null))
+            }
             rotate(target, own, name)
             AutoBackupResult.SAVED
         } catch (cancelled: CancellationException) {

@@ -115,6 +115,12 @@ internal fun FinanceApp(
     var savingMovement by remember { mutableStateOf(false) }
     val messages = remember { SnackbarHostState() }
 
+    // An import replaces the data, so a pending "undo" from before it must go away.
+    fun showBackupStatus(status: String) {
+        messages.currentSnackbarData?.dismiss()
+        scope.launch { messages.showSnackbar(status) }
+    }
+
     fun openPage(destination: Destination) {
         nav.navigate(destination.route) { launchSingleTop = true }
     }
@@ -324,7 +330,7 @@ internal fun FinanceApp(
                     }
                 ) {
                     Row {
-                        BackupMenu(finance.backups) { status -> scope.launch { messages.showSnackbar(status) } }
+                        BackupMenu(finance.backups) { status -> showBackupStatus(status) }
                         IconButton(onClick = { openPage(Destination.ASSISTANT) }) {
                             Icon(Icons.Default.Face, contentDescription = text(Strings.string.assistant_title))
                         }
@@ -503,11 +509,11 @@ internal fun FinanceApp(
                     onSchedule = { AutoBackupService.schedule(context, it) },
                     onBack = { nav.popBackStack() },
                 ) { status ->
-                    scope.launch { messages.showSnackbar(status) }
+                    showBackupStatus(status)
                 }
             }
             composable(Destination.ASSISTANT.route) {
-                val export = rememberBackupExport(finance.backups) { status -> scope.launch { messages.showSnackbar(status) } }
+                val export = rememberBackupExport(finance.backups) { status -> showBackupStatus(status) }
                 AssistantScreen(data, preferences.monthCycle, assistant.provider, assistant.service, container.assistantConnection,
                     assistant.configured,
                     onBack = { nav.popBackStack() },

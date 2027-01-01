@@ -2,6 +2,7 @@ package com.saldoclaro.backup
 
 import com.saldoclaro.domain.usecase.AutoBackupUseCases
 import com.saldoclaro.domain.usecase.BackupUseCases
+import com.saldoclaro.domain.usecase.MAX_BACKUP_BYTES
 import com.saldoclaro.domain.rules.MovementCsvLabels
 import com.saldoclaro.domain.rules.movementsCsv
 import com.saldoclaro.ui.label
@@ -30,7 +31,6 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.time.LocalDate
 
-private const val MAX_BACKUP_BYTES = 32 * 1024 * 1024
 
 /** A file problem whose message is already localized. */
 private class BackupFileException(message: String) : Exception(message)

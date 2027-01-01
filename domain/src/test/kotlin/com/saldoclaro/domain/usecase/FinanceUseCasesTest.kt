@@ -168,6 +168,21 @@ class FinanceUseCasesTest {
         assertRule(FinanceRule.ACCOUNT_HAS_INSTALLMENTS) { finance.accounts.save(card.copy(type = AccountType.BANK)) }
     }
 
+    @Test fun aDeletedRuleDoesNotKeepTheCardACard() = runBlocking {
+        val store = FakeFinanceStore()
+        val finance = prepare(store)
+        finance.accounts.save(Account(name = "Tarjeta", type = AccountType.CREDIT, currency = CurrencyCode.COP, openingMinor = 0))
+        val card = requireNotNull(store.accounts.find(2))
+        finance.movements.save(expense(day(7, 1)).copy(accountId = card.id, installments = 3),
+            RepeatSettings(RecurrenceMode.MANUAL))
+        val movement = finance.loadSnapshot().movements.single()
+        finance.movements.delete(movement, SeriesScope.THIS_AND_FUTURE)
+        finance.recurrences.delete(requireNotNull(movement.occurrence).ruleId)
+
+        finance.accounts.save(card.copy(type = AccountType.BANK))
+        finance.loadSnapshot().validateBackup()
+    }
+
     @Test fun seriesEditsCarryInstallments() = runBlocking {
         val store = FakeFinanceStore()
         val finance = prepare(store)
