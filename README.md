@@ -50,7 +50,7 @@ dominio, que es Kotlin puro y no conoce Android, Room ni Gson.
 | `data` | Room, respaldo JSON, preferencias, clientes de IA y claves cifradas. |
 | `ui` | Componentes de formulario y presentación compartidos. |
 | `home` | Saldos activos, resumen del mes y gráfica por categoría. |
-| `accounts` | Editor de cuentas regulares o de crédito, teclado de saldos, cupo, metas de ahorro y notas. |
+| `accounts` | Editor de cuentas regulares o de crédito, teclado de saldos, cupo, corte y pago de tarjetas, metas de ahorro y notas. |
 | `movements` | Registro rápido, búsqueda por texto o importe (por período o en todo el historial) historial agrupado por día, duplicar un movimiento y deshacer su borrado. |
 | `categories` | Edición y archivo de categorías y subcategorías. |
 | `reports` | Flujo diario, comparativo mensual y gráfica por categoría. |
@@ -78,6 +78,14 @@ Una cuenta que no sea de crédito puede tener una meta y una fecha opcional. El
 avance es el saldo real de la cuenta; si hay fecha, la app sugiere cuánto
 aportar al mes. La sugerencia no crea movimientos: puedes programar el aporte
 como movimiento recurrente.
+
+## Corte y pago de tarjetas
+
+En una cuenta de crédito puedes definir el día de corte y el día de pago (los
+dos o ninguno). La app estima el próximo corte, la fecha límite y el valor
+pendiente del último extracto; las compras del día de corte entran en él. Si el
+mes no tiene ese día se usa el último. No calcula intereses, pago mínimo ni
+cargos del banco, y no conoce los cambios de fecha por festivos.
 
 ## Formato de moneda
 

@@ -8,7 +8,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.saldoclaro.domain.model.*
 
-// Table definitions of schema 18. Constructors have no defaults so that mappers must provide every column.
+// Table definitions of schema 19. Constructors have no defaults so that mappers must provide every column.
 
 @Entity(tableName = "categories", indices = [Index("parentId")])
 internal data class CategoryEntity(
@@ -35,6 +35,8 @@ internal data class AccountEntity(
     val iconColor: IconBackground?,
     @ColumnInfo(defaultValue = "0") val goalMinor: Long,
     val goalDay: Long?,
+    val statementDay: Int?,
+    val paymentDay: Int?,
 )
 
 internal data class SeriesOccurrenceEntity(val ruleId: Long, val scheduledDay: Long)

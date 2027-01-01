@@ -9,6 +9,7 @@ enum class FinanceRule(val message: String) {
     NAME_LENGTH("Escribe un nombre de hasta 50 caracteres."),
     CREDIT_LIMIT("Revisa el límite de crédito."),
     SAVINGS_GOAL("Revisa la meta de ahorro y su fecha."),
+    CARD_DATES("Define el día de corte y el de pago, o ninguno."),
     DETAILS_LENGTH("Escribe hasta 500 caracteres en detalles."),
     KEEP_CURRENCY("La moneda de una cuenta existente se conserva."),
     OPENING_BALANCE_RANGE("El ajuste excede el rango permitido para el saldo inicial."),

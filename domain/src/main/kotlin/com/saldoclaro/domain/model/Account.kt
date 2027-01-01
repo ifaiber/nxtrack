@@ -16,6 +16,9 @@ data class Account(
     /** Savings target in minor units; 0 means that the account has none. Credit accounts never have one. */
     val goalMinor: Long = 0,
     val goalDay: Long? = null,
+    /** Days of the month on which a credit card closes its statement and must be paid: both or neither. */
+    val statementDay: Int? = null,
+    val paymentDay: Int? = null,
 )
 
 data class AccountReconciliation(

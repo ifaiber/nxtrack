@@ -74,6 +74,22 @@ class FinanceUseCasesTest {
         assertEquals(0L to null, saved().goalMinor to saved().goalDay)
     }
 
+    @Test fun cardDatesComeInPairsAndOnlyForCreditAccounts() = runBlocking {
+        val store = FakeFinanceStore()
+        val finance = FinanceUseCases(store, UnusedBackupCodec)
+        val card = Account(name = "Tarjeta", type = AccountType.CREDIT, currency = CurrencyCode.COP, openingMinor = 0,
+            statementDay = 15, paymentDay = 5)
+        finance.accounts.save(card)
+        suspend fun saved() = requireNotNull(store.accounts.find(1))
+        assertEquals(15 to 5, saved().statementDay to saved().paymentDay)
+        val stored = saved()
+        listOf(stored.copy(paymentDay = null), stored.copy(statementDay = null), stored.copy(statementDay = 0),
+            stored.copy(paymentDay = 32)).forEach { assertRule(FinanceRule.CARD_DATES) { finance.accounts.save(it) } }
+
+        finance.accounts.save(stored.copy(type = AccountType.BANK))
+        assertEquals(null to null, saved().statementDay to saved().paymentDay)
+    }
+
     @Test fun undoingADeletionRestoresTheSameSeriesOccurrenceOnlyOnce() = withFinance { finance ->
         finance.movements.save(expense(day(1, 31)), RepeatSettings(RecurrenceMode.AUTOMATIC))
         finance.recurrences.processDue(endOfDay(day(4, 30)))

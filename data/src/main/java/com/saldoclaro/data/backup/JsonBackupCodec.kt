@@ -17,7 +17,8 @@ class JsonBackupCodec : BackupCodec {
     override fun encode(data: FinanceSnapshot): String = gson.toJson(record(
         "format" to FORMAT,
         "version" to when {
-            data.accounts.any { it.goalMinor > 0L } -> VERSION
+            data.accounts.any { it.statementDay != null } -> VERSION
+            data.accounts.any { it.goalMinor > 0L } -> 11
             data.movementTemplates.isNotEmpty() -> 10
             data.movements.any(Movement::isExternalTransfer) ||
                 data.recurrence.rules.any { it.template.isExternalTransfer } ||
@@ -35,7 +36,8 @@ class JsonBackupCodec : BackupCodec {
                 "icon" to it.icon?.backupFallback?.name, "catalogIcon" to it.icon?.catalogName, "iconColor" to (it.iconColor as? IconColor)?.name,
                 "iconColorHex" to (it.iconColor as? HexIconColor)?.hex,
                 "goalMinor" to it.goalMinor.takeIf { goal -> goal > 0L },
-                "goalDate" to it.goalDay?.let { day -> LocalDate.ofEpochDay(day).toString() })
+                "goalDate" to it.goalDay?.let { day -> LocalDate.ofEpochDay(day).toString() },
+                "statementDay" to it.statementDay, "paymentDay" to it.paymentDay)
         },
         "reconciliations" to rows(data.reconciliations) {
             record("id" to it.id, "accountId" to it.accountId, "date" to LocalDate.ofEpochDay(it.day).toString(),
@@ -88,7 +90,8 @@ class JsonBackupCodec : BackupCodec {
                     required("currency").enumValue(), required("openingMinor").integer(), required("archived").flag(),
                     optional("creditLimitMinor")?.integer() ?: 0, optional("details")?.text().orEmpty(),
                     iconFromCatalog() ?: optional("icon")?.enumValue<CategoryIcon>(), iconBackground(),
-                    optional("goalMinor")?.integer() ?: 0, optional("goalDate")?.date())
+                    optional("goalMinor")?.integer() ?: 0, optional("goalDate")?.date(),
+                    optional("statementDay")?.number(), optional("paymentDay")?.number())
             },
             reconciliations = root.optionalRecords("reconciliations") {
                 AccountReconciliation(required("id").integer(), required("accountId").integer(), required("date").date(),
@@ -221,7 +224,7 @@ class JsonBackupCodec : BackupCodec {
 
     private companion object {
         const val FORMAT = "saldo-claro"
-        const val VERSION = 11
+        const val VERSION = 12
     }
 }
 

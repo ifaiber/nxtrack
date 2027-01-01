@@ -86,6 +86,9 @@ fun AccountOverview(
                     Text(account.name, style = MaterialTheme.typography.headlineSmall)
                 }
             }
+            data.creditCardStatement(account, today)?.let { statement ->
+                item { CreditCardSummary(statement, account.currency) }
+            }
             savingsGoal(account, data.balanceAt(account, day), today)?.let { goal ->
                 item { SavingsGoalProgress(goal, account.currency) }
             }

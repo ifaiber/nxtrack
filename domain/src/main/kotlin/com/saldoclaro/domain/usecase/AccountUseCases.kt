@@ -2,6 +2,7 @@ package com.saldoclaro.domain.usecase
 
 import com.saldoclaro.domain.model.*
 import com.saldoclaro.domain.repository.FinanceStore
+import com.saldoclaro.domain.rules.cardDays
 import com.saldoclaro.domain.rules.firstReconciliationDay
 import com.saldoclaro.domain.rules.goalDays
 import com.saldoclaro.domain.rules.openingForCurrentBalance
@@ -33,9 +34,15 @@ class AccountUseCases internal constructor(
         // A date that was already stored may be in the past; a new one may not.
         requireRule(goalDay == null || goalDay == previous?.goalDay ||
             goalDay >= today() && goalDay in goalDays, FinanceRule.SAVINGS_GOAL)
+        val credit = account.type == AccountType.CREDIT
+        val statementDay = account.statementDay.takeIf { credit }
+        val paymentDay = account.paymentDay.takeIf { credit }
+        requireRule((statementDay == null) == (paymentDay == null) &&
+            listOfNotNull(statementDay, paymentDay).all { it in cardDays }, FinanceRule.CARD_DATES)
         accounts.save(account.copy(name = name, openingMinor = opening,
+            statementDay = statementDay, paymentDay = paymentDay,
             goalMinor = if (hasGoal) account.goalMinor else 0, goalDay = goalDay,
-            creditLimitMinor = if (account.type == AccountType.CREDIT) account.creditLimitMinor else 0,
+            creditLimitMinor = if (credit) account.creditLimitMinor else 0,
             details = account.details.trim(), archived = previous?.archived ?: account.archived))
     }
 

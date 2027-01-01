@@ -40,6 +40,10 @@ fun FinanceSnapshot.validateBackup() {
             it.goalDay.let { day -> day == null || it.goalMinor > 0L && day in goalDays } }) {
         "El respaldo contiene metas de ahorro inválidas."
     }
+    require(accounts.all { account ->
+        val days = listOfNotNull(account.statementDay, account.paymentDay)
+        days.isEmpty() || account.type == AccountType.CREDIT && days.size == 2 && days.all { it in cardDays }
+    }) { "El respaldo contiene fechas de tarjeta inválidas." }
     validateIds(reconciliations.map(AccountReconciliation::id))
     require(reconciliations.all {
         it.accountId in accountById && it.day in firstReconciliationDay..LocalDate.of(9999, 12, 31).toEpochDay() &&

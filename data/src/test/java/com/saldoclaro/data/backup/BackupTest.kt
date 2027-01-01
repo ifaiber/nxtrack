@@ -115,12 +115,40 @@ class BackupTest {
         }
     }
 
+    @Test fun cardDatesUseVersionTwelveAndAreOmittedWithoutThem() {
+        val card = Account(1, "Tarjeta", AccountType.CREDIT, CurrencyCode.COP, 0)
+        val data = FinanceSnapshot(accounts = listOf(card.copy(statementDay = 15, paymentDay = 5), card.copy(id = 2)))
+        val backup = JsonParser.parseString(codec.encode(data)).asJsonObject
+        assertEquals(12, backup["version"].asInt)
+        val rows = backup.getAsJsonArray("accounts").map { it.asJsonObject }
+        assertEquals(15 to 5, rows[0]["statementDay"].asInt to rows[0]["paymentDay"].asInt)
+        assertFalse(rows[1].has("statementDay") || rows[1].has("paymentDay"))
+        assertEquals(data, codec.decode(backup.toString()))
+        assertEquals(5, JsonParser.parseString(codec.encode(FinanceSnapshot(accounts = listOf(card))))
+            .asJsonObject["version"].asInt)
+    }
+
+    @Test fun invalidCardDatesAreRejected() {
+        val card = Account(1, "Tarjeta", AccountType.CREDIT, CurrencyCode.COP, 0, statementDay = 15, paymentDay = 5)
+        listOf(
+            card.copy(paymentDay = null),
+            card.copy(statementDay = null),
+            card.copy(statementDay = 0),
+            card.copy(paymentDay = 32),
+            card.copy(type = AccountType.BANK),
+        ).forEach { invalid ->
+            assertThrows(IllegalArgumentException::class.java) {
+                FinanceSnapshot(accounts = listOf(invalid)).validateBackup()
+            }
+        }
+    }
+
     @Test fun foreignFilesAndNewerVersionsAreReportedAsTypedRules() {
         assertEquals(FinanceRule.BACKUP_FORMAT, assertThrows(FinanceRuleException::class.java) {
             codec.decode("{\"format\":\"otro\",\"version\":1}")
         }.rule)
         assertEquals(FinanceRule.BACKUP_VERSION, assertThrows(FinanceRuleException::class.java) {
-            codec.decode("{\"format\":\"saldo-claro\",\"version\":12}")
+            codec.decode("{\"format\":\"saldo-claro\",\"version\":13}")
         }.rule)
     }
 }

@@ -101,6 +101,7 @@ fun AccountsScreen(
                     AmountRow(text(Strings.string.copy_cupo_disponible), money(available.coerceAtLeast(0L), account.currency))
                     if (available < 0L) AmountRow(text(Strings.string.copy_cupo_excedido), money(-available, account.currency), MaterialTheme.expenseColor)
                 }
+                data.creditCardStatement(account, LocalDate.now())?.let { CreditCardSummary(it, account.currency) }
                 savingsGoal(account, balance, LocalDate.now())?.let { SavingsGoalProgress(it, account.currency) }
                 if (projection != null) {
                     ProjectedBalance(projection, account.currency, requireNotNull(liquidity).closingDay)
@@ -143,6 +144,9 @@ fun AccountEditor(
     var goal by rememberSaveable { mutableLongStateOf(account?.goalMinor ?: 0L) }
     var goalDay by rememberSaveable { mutableStateOf(account?.goalDay) }
     var choosingGoalDay by rememberSaveable { mutableStateOf(false) }
+    // 0 stands for a day that is not set.
+    var statementDay by rememberSaveable { mutableIntStateOf(account?.statementDay ?: 0) }
+    var paymentDay by rememberSaveable { mutableIntStateOf(account?.paymentDay ?: 0) }
     var amountField by rememberSaveable { mutableStateOf<AmountField?>(null) }
     var icon by rememberSaveable { mutableStateOf(account?.icon) }
     var iconColor by rememberSaveable { mutableStateOf(account?.iconColor) }
@@ -173,7 +177,9 @@ fun AccountEditor(
                     creditLimitMinor = if (credit) limit else 0L, details = details,
                     icon = icon, iconColor = iconColor,
                     goalMinor = if (credit) 0L else goal,
-                    goalDay = goalDay.takeUnless { credit || goal == 0L }
+                    goalDay = goalDay.takeUnless { credit || goal == 0L },
+                    statementDay = statementDay.takeIf { credit && it > 0 },
+                    paymentDay = paymentDay.takeIf { credit && it > 0 }
                 ), balanceOverride)
                 onClose()
             } catch (cancelled: CancellationException) {
@@ -225,6 +231,15 @@ fun AccountEditor(
                     else -> text(Strings.string.copy_saldo_disponible)
                 }
                 AmountRow(label, money(if (credit && available < 0L) -available else available, currency), accent)
+            }
+        }
+        if (credit) {
+            Panel {
+                val days = remember { (0..31).toList() }
+                val label = { day: Int -> if (day == 0) text(Strings.string.card_day_not_set) else day.toString() }
+                Picker(text(Strings.string.card_statement_day), days, statementDay, label) { statementDay = it; error = null }
+                Picker(text(Strings.string.card_payment_day), days, paymentDay, label) { paymentDay = it; error = null }
+                Text(text(Strings.string.card_estimate_note), style = MaterialTheme.typography.bodySmall)
             }
         }
         if (!credit) {

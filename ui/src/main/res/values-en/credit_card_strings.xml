@@ -1,0 +1,15 @@
+<resources>
+    <string name="card_statement_day">Statement closing day</string>
+    <string name="card_payment_day">Payment day</string>
+    <string name="card_day_not_set">Not set</string>
+    <string name="card_due_amount">Estimated payment</string>
+    <string name="card_due_date">Due date: %1$s</string>
+    <string name="card_overdue_date">Was due on %1$s</string>
+    <string name="card_paid">Statement of %1$s paid</string>
+    <string name="card_unbilled">Not yet billed</string>
+    <string name="card_next_close">Next closing date: %1$s</string>
+    <string name="card_estimate_note">Estimated amounts. Interest and bank charges are not included.</string>
+    <string name="card_home_due">Pay %1$s by %2$s (estimated)</string>
+    <string name="card_home_overdue">Payment overdue since %2$s: %1$s (estimated)</string>
+    <string name="error_card_dates">Set both the closing day and the payment day, or neither.</string>
+</resources>

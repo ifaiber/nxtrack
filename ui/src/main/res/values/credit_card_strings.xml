@@ -1,0 +1,15 @@
+<resources>
+    <string name="card_statement_day">Día de corte</string>
+    <string name="card_payment_day">Día de pago</string>
+    <string name="card_day_not_set">Sin definir</string>
+    <string name="card_due_amount">Pago estimado</string>
+    <string name="card_due_date">Fecha límite: %1$s</string>
+    <string name="card_overdue_date">Venció el %1$s</string>
+    <string name="card_paid">Extracto del %1$s pagado</string>
+    <string name="card_unbilled">Por facturar</string>
+    <string name="card_next_close">Próximo corte: %1$s</string>
+    <string name="card_estimate_note">Valores estimados. No incluyen intereses ni cargos del banco.</string>
+    <string name="card_home_due">Pagar %1$s hasta el %2$s (estimado)</string>
+    <string name="card_home_overdue">Pago vencido el %2$s: %1$s (estimado)</string>
+    <string name="error_card_dates">Define el día de corte y el de pago, o ninguno.</string>
+</resources>

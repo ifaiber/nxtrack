@@ -16,6 +16,7 @@ import com.saldoclaro.domain.model.*
 import com.saldoclaro.domain.rules.*
 import com.saldoclaro.ui.*
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun HomeScreen(
@@ -73,6 +74,17 @@ fun HomeScreen(
                                         AmountRow(account.name, money(projection?.currentMinor ?: data.balanceAt(account, today.toEpochDay()), account.currency))
                                         projection?.let {
                                             AmountRow(text(Strings.string.liquidity_projected), money(it.closingMinor, account.currency))
+                                        }
+                                        data.creditCardStatement(account, today)?.takeIf { it.dueMinor > 0L }?.let { statement ->
+                                            val overdue = statement.status == CardPaymentStatus.OVERDUE
+                                            val date = DateTimeFormatter.ofPattern("d MMM", text.locale)
+                                                .format(LocalDate.ofEpochDay(statement.dueDay))
+                                            Text(
+                                                text(if (overdue) Strings.string.card_home_overdue else Strings.string.card_home_due,
+                                                    money(statement.dueMinor, account.currency), date),
+                                                color = if (overdue) MaterialTheme.expenseColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                style = MaterialTheme.typography.bodySmall,
+                                            )
                                         }
                                     }
                                 }
