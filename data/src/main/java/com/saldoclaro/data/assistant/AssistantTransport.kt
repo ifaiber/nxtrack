@@ -21,8 +21,7 @@ internal class AssistantTransport(
     private val credential: () -> String?,
 ) {
     suspend fun complete(
-        system: String, text: String, jpeg: ByteArray? = null, structuredReduction: Boolean = false,
-        completionTokens: Int = 1024, readTimeoutMillis: Int = 18_000,
+        system: String, text: String, jpeg: ByteArray? = null, completionTokens: Int = 1024,
     ): JSONObject = withContext(Dispatchers.IO) {
         if (!connection.available()) throw AssistantException(AssistantError.OFFLINE)
         val apiKey = try { credential() } catch (_: Exception) { null }
@@ -35,7 +34,7 @@ internal class AssistantTransport(
         val call = (URL(endpoint).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 10_000
-            readTimeout = readTimeoutMillis
+            readTimeout = 18_000
             instanceFollowRedirects = false
             useCaches = false
             doOutput = true
@@ -47,8 +46,8 @@ internal class AssistantTransport(
         }
         try {
             val body = when (service) {
-                AssistantService.GROQ -> groqRequest(system, text, image, structuredReduction, completionTokens)
-                AssistantService.GEMINI -> geminiRequest(system, text, image, structuredReduction, completionTokens)
+                AssistantService.GROQ -> groqRequest(system, text, image, completionTokens)
+                AssistantService.GEMINI -> geminiRequest(system, text, image, completionTokens)
             }
             call.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val status = call.responseCode
@@ -102,7 +101,7 @@ internal class AssistantTransport(
     }
 
     private fun groqRequest(
-        system: String, text: String, image: String?, structuredReduction: Boolean, completionTokens: Int,
+        system: String, text: String, image: String?, completionTokens: Int,
     ): JSONObject {
         val content: Any = if (image == null) text else JSONArray()
             .put(JSONObject().put("type", "text").put("text", text))
@@ -112,7 +111,7 @@ internal class AssistantTransport(
             .put("model", if (image == null) "openai/gpt-oss-20b" else "qwen/qwen3.8-27b")
             .put("reasoning_effort", if (image == null) "low" else "none")
             .put("max_completion_tokens", completionTokens)
-            .put("response_format", if (structuredReduction) reductionResponseFormat() else JSONObject().put("type", "json_object"))
+            .put("response_format", JSONObject().put("type", "json_object"))
             .put("messages", JSONArray()
                 .put(JSONObject().put("role", "system").put("content", system))
                 .put(JSONObject().put("role", "user").put("content", content)))

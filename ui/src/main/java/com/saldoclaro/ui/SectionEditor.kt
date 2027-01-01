@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun <T : Enum<T>> SectionEditor(
     order: List<T>, hidden: Set<T>, label: (T) -> String,
-    onBack: () -> Unit, description: (T) -> String? = { null }, onSave: (List<T>, Set<T>) -> Unit,
+    onBack: () -> Unit, onSave: (List<T>, Set<T>) -> Unit,
 ) {
     val text = uiStrings()
     var savedOrder by rememberSaveable { mutableStateOf(ArrayList(order.map { it.name })) }
@@ -92,12 +92,7 @@ fun <T : Enum<T>> SectionEditor(
                                 }
                             }
                         }
-                        Column(Modifier.weight(1f)) {
-                            Text(label(section), style = MaterialTheme.typography.titleSmall)
-                            description(section)?.let {
-                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
+                        Text(label(section), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                         Checkbox(section !in draftHidden, onCheckedChange = { checked ->
                             savedHidden = ArrayList(savedHidden.filterNot { it == section.name } +
                                 listOfNotNull(section.name.takeUnless { checked }))

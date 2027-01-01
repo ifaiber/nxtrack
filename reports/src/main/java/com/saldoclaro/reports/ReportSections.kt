@@ -19,11 +19,8 @@ fun ReportSectionsScreen(layout: ReportLayout, onBack: () -> Unit, onSave: (Repo
             ReportSection.EXPENSE_MIX -> Strings.string.report_expense_mix
             ReportSection.CATEGORIES -> Strings.string.copy_distribucion_por_categoria
             ReportSection.INSIGHTS -> Strings.string.report_insights
-            ReportSection.SPENDING_REDUCTION -> Strings.string.reduction_title
         })
-    }, onBack, description = { section ->
-        text(Strings.string.reduction_disclosure).takeIf { section == ReportSection.SPENDING_REDUCTION }
-    }) { order, hidden ->
+    }, onBack) { order, hidden ->
         onSave(ReportLayout(order, hidden))
     }
 }

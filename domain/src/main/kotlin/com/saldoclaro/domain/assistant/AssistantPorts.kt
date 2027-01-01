@@ -1,8 +1,6 @@
 package com.saldoclaro.domain.assistant
 
 import com.saldoclaro.domain.model.IconSuggestion
-import com.saldoclaro.domain.rules.ReductionAdvice
-import com.saldoclaro.domain.rules.ReductionSummary
 import kotlinx.coroutines.flow.Flow
 
 interface AssistantConnection {
@@ -24,8 +22,4 @@ interface AssistantServiceStore {
 
 interface AppearanceSuggester {
     suspend fun suggestAppearance(name: String): List<IconSuggestion>
-}
-
-interface ReductionAnalyzer {
-    suspend fun analyzeReduction(summary: ReductionSummary, language: String): List<ReductionAdvice>
 }

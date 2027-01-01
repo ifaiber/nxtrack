@@ -5,8 +5,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ReportLayoutTest {
-    @Test fun absentPreferencesKeepExistingSectionsVisibleAndHideReduction() {
-        assertEquals(ReportSection.entries - ReportSection.SPENDING_REDUCTION, ReportLayout.fromStored(null, null).visible)
+    @Test fun absentPreferencesShowEverySection() {
+        assertEquals(ReportSection.entries, ReportLayout.fromStored(null, null).visible)
     }
 
     @Test fun restoresOrderAndVisibilityAndAppendsNewSections() {
@@ -18,9 +18,10 @@ class ReportLayoutTest {
         )
     }
 
-    @Test fun keepsReductionVisibleWhenTheUserEnablesIt() {
-        val layout = ReportLayout.fromStored("SPENDING_REDUCTION,CATEGORIES", "")
-        assertEquals(ReportSection.SPENDING_REDUCTION, layout.visible.first())
+    @Test fun ignoresASectionThatNoLongerExistsAndKeepsTheRemainingOrder() {
+        val layout = ReportLayout.fromStored("SPENDING_REDUCTION,CATEGORIES,DAILY_ACTIVITY", "SPENDING_REDUCTION")
+        assertEquals(listOf(ReportSection.CATEGORIES, ReportSection.DAILY_ACTIVITY), layout.visible.take(2))
+        assertEquals(ReportSection.entries.size, layout.visible.size)
     }
 
     @Test fun supportsHidingAllSections() {

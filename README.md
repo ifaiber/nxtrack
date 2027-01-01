@@ -110,5 +110,3 @@ validación de borradores. `data` integra Groq y Gemini, la conexión y el
 almacenamiento de claves. `assistant` contiene las pantallas y la selección de
 imágenes. Cada proveedor tiene su propia clave cifrada en el dispositivo y se
 selecciona en **Configuración → Asistente IA**.
-`reports` gestiona el estado temporal del análisis de reducción por
-período, moneda e idioma.

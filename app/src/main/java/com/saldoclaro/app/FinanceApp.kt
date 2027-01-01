@@ -48,7 +48,6 @@ import com.saldoclaro.domain.model.SeriesOccurrence
 import com.saldoclaro.domain.model.MovementView
 import com.saldoclaro.domain.model.SeriesScope
 import com.saldoclaro.domain.model.today
-import com.saldoclaro.domain.model.ReportSection
 import com.saldoclaro.domain.model.RecurrenceMode
 import com.saldoclaro.domain.model.RepeatSettings
 import com.saldoclaro.domain.rules.liquidityProjection
@@ -404,17 +403,12 @@ internal fun FinanceApp(
                 }
             }
             composable(Destination.REPORTS.route) {
-                val online = if (ReportSection.SPENDING_REDUCTION in preferences.reportLayout.visible) {
-                    container.assistantConnection.updates.collectAsStateWithLifecycle(
-                        initialValue = container.assistantConnection.available()).value
-                } else false
                 ReportsScreen(data, preferences.currency, preferences.monthCycle, loadedRecurrence,
                     preferences.smallExpenseThresholds, preferences.reportLayout,
                     onEditSections = { openPage(Destination.REPORT_SECTIONS) }, onSuggest = { item ->
                         suggestedMovementId = item.template.id
                         suggestionFirstDay = item.settings.firstDay
-                    }, reductionSession = assistant.reductionSession, assistantConfigured = assistant.configured, online = online,
-                    onConfigureAssistant = { openPage(Destination.ASSISTANT_SETTINGS) })
+                    })
             }
             composable(Destination.REPORT_SECTIONS.route) {
                 ReportSectionsScreen(preferences.reportLayout, onBack = { nav.popBackStack() }) {

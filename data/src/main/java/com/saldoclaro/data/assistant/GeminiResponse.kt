@@ -7,7 +7,7 @@ import org.json.JSONException
 import org.json.JSONObject
 
 internal fun geminiRequest(
-    system: String, text: String, image: String?, structuredReduction: Boolean, completionTokens: Int,
+    system: String, text: String, image: String?, completionTokens: Int,
 ): JSONObject {
     val parts = JSONArray().put(JSONObject().put("text", text))
     if (image != null) {
@@ -17,9 +17,6 @@ internal fun geminiRequest(
         .put("responseMimeType", "application/json")
         .put("maxOutputTokens", completionTokens)
         .put("thinkingConfig", JSONObject().put("thinkingLevel", "MINIMAL"))
-    if (structuredReduction) {
-        generation.put("responseJsonSchema", reductionResponseFormat().getJSONObject("json_schema").getJSONObject("schema"))
-    }
     return JSONObject()
         .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
         .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))

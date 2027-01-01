@@ -28,8 +28,8 @@ class GeminiResponseTest {
         ), decodeIconSuggestions(response))
     }
 
-    @Test fun buildsTextImageAndStructuredRequests() {
-        val request = geminiRequest("System", "Describe", "aW1hZ2U=", true, 4096)
+    @Test fun buildsTextAndImageRequests() {
+        val request = geminiRequest("System", "Describe", "aW1hZ2U=", 1024)
         assertEquals("System", request.getJSONObject("systemInstruction").getJSONArray("parts")
             .getJSONObject(0).getString("text"))
         val parts = request.getJSONArray("contents").getJSONObject(0).getJSONArray("parts")
@@ -39,8 +39,7 @@ class GeminiResponseTest {
         assertEquals("aW1hZ2U=", image.getString("data"))
         val config = request.getJSONObject("generationConfig")
         assertEquals("application/json", config.getString("responseMimeType"))
-        assertEquals("object", config.getJSONObject("responseJsonSchema").getString("type"))
-        assertEquals(1, geminiRequest("System", "Text", null, false, 1024)
+        assertEquals(1, geminiRequest("System", "Text", null, 1024)
             .getJSONArray("contents").getJSONObject(0).getJSONArray("parts").length())
     }
 

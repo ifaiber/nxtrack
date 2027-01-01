@@ -20,7 +20,6 @@ fun ReportsScreen(
     data: FinanceSnapshot, mainCurrency: CurrencyCode, cycle: MonthCycle, recurrence: RecurringState?,
     thresholds: Map<CurrencyCode, Long>, layout: ReportLayout,
     onEditSections: () -> Unit, onSuggest: (RecurrenceSuggestion) -> Unit,
-    reductionSession: ReductionSession, assistantConfigured: Boolean, online: Boolean, onConfigureAssistant: () -> Unit,
 ) {
     val text = uiStrings()
     val today = LocalDate.now()
@@ -97,12 +96,6 @@ fun ReportsScreen(
                     ReportSection.CATEGORIES ->
                         CategoryChart(data, currency, month, cycle, throughDay = today.toEpochDay(),
                             comparisons = analysis?.comparisons.orEmpty())
-                    ReportSection.SPENDING_REDUCTION -> {
-                        val summary = remember(data, cycle, month, today, currency) {
-                            data.reductionSummary(cycle, month, today, currency)
-                        }
-                        ReductionPanel(summary, reductionSession, assistantConfigured, online, onConfigureAssistant)
-                    }
                     ReportSection.INSIGHTS -> {
                         val small = analysis?.smallExpenses
                         if (small != null || suggestions.isNotEmpty()) {
